@@ -1,0 +1,24 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Build output
+bin/
+obj/
+
+# Local config / secrets
+appsettings.Local.json
+*.env
+.env
+
+# Local databases and backups (may contain real data)
+*.mdf
+*.ldf
+*.bak
+*.sqlite
+*.db
+
+# OS files
+.DS_Store
+Thumbs.db
