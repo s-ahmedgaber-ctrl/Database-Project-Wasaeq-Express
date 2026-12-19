@@ -1162,6 +1162,115 @@ VALUES
     
 GO
 
+INSERT INTO Wasaeq.STATUS_LOG
+    (client_user_id, request_no, log_no, status_value, logged_at, notes, logged_by_user_id)
+SELECT r.client_user_id, r.request_no, s.log_no, s.status_value,
+       DATEADD(MINUTE, s.minutes_after, r.created_at), s.notes,
+       CASE s.who WHEN 'client' THEN r.client_user_id
+                  WHEN 'admin'  THEN r.dispatched_by_admin_id
+                  ELSE r.courier_user_id END
+FROM Wasaeq.SERVICE_REQUEST r
+CROSS JOIN (VALUES
+    (1, 'Submitted',            0,   'Request submitted and paid online.',                 'client'),
+    (2, 'Courier Assigned',     60,  'Dispatched by admin.',                               'admin'),
+    (3, 'Attachments Verified', 120, 'All attachments checked against the requirements.',  'courier'),
+    (4, 'At Registry Office',   210, 'File submitted at the registry office.',             'courier'),
+    (5, 'Document Issued',      360, 'Document issued and collected from the agency.',     'courier'),
+    (6, 'Out for Delivery',     480, 'On the way to the client.',                          'courier'),
+    (7, 'Delivered',            600, 'Delivered to the client.',                           'courier')
+) AS s(log_no, status_value, minutes_after, notes, who)
+WHERE r.current_status = 'Delivered'
+  AND NOT EXISTS (SELECT 1 FROM Wasaeq.STATUS_LOG l
+                  WHERE l.client_user_id = r.client_user_id AND l.request_no = r.request_no);
+GO
+
+INSERT INTO Wasaeq.PAYMENT_TRANSACTION
+    (transaction_id, amount, payment_method, payment_status, gateway_ref, paid_at, client_user_id, request_no)
+SELECT m.max_id + x.rn, x.total_amount, 'Credit Card',
+       CASE WHEN x.current_status = 'Cancelled' THEN 'Refunded' ELSE 'Success' END,
+       'GW-' + CAST(100000 + m.max_id + x.rn AS VARCHAR(10)),
+       DATEADD(MINUTE, 5, x.created_at), x.client_user_id, x.request_no
+FROM (SELECT r.*, ROW_NUMBER() OVER (ORDER BY r.created_at, r.client_user_id, r.request_no) AS rn
+      FROM Wasaeq.SERVICE_REQUEST r
+      WHERE NOT EXISTS (SELECT 1 FROM Wasaeq.PAYMENT_TRANSACTION p
+                        WHERE p.client_user_id = r.client_user_id AND p.request_no = r.request_no
+                          AND p.payment_status IN ('Success', 'Refunded'))) AS x
+CROSS JOIN (SELECT MAX(transaction_id) AS max_id FROM Wasaeq.PAYMENT_TRANSACTION) AS m;
+GO
+
+UPDATE c
+SET rating = x.avg_stars
+FROM Wasaeq.COURIER c
+OUTER APPLY (SELECT CAST(AVG(CAST(f.rating_stars AS DECIMAL(5,2))) AS DECIMAL(3,2)) AS avg_stars
+             FROM Wasaeq.FEEDBACK_REVIEW f
+             JOIN Wasaeq.SERVICE_REQUEST r
+               ON r.client_user_id = f.client_user_id AND r.request_no = f.request_no
+             WHERE r.courier_user_id = c.user_id) AS x;
+GO
+
+UPDATE Wasaeq.CLIENT
+SET national_id = RIGHT('00000000000000' + CAST(user_id AS VARCHAR(10)), 14)
+WHERE LEN(national_id) <> 14 OR national_id LIKE '%[^0-9]%';
+GO
+
+UPDATE u
+SET approved_by_admin_id = (SELECT MIN(a.user_id) FROM Wasaeq.ADMIN a),
+    approved_at = u.created_at
+FROM Wasaeq.[USER] u
+WHERE u.account_status = 'Active'
+  AND u.approved_by_admin_id IS NULL
+  AND NOT EXISTS (SELECT 1 FROM Wasaeq.ADMIN a WHERE a.user_id = u.user_id);
+GO
+
+UPDATE Wasaeq.[USER]
+SET password_hash = '100000.4CVJVtk4j8jPh1FEvspw2Q==.40RDy1QcB12N7cUd3d0WgXl2zCeECaO3dBobAHxmskw='
+WHERE password_hash LIKE 'HASH_PLACEHOLDER%';
+GO
+
+ALTER TABLE Wasaeq.[USER] ADD CONSTRAINT UQ_USER_username UNIQUE (username);
+ALTER TABLE Wasaeq.[USER] ADD CONSTRAINT CK_USER_status
+    CHECK (account_status IN ('Pending', 'Active', 'Suspended', 'Rejected'));
+ALTER TABLE Wasaeq.[USER] ADD CONSTRAINT DF_USER_status  DEFAULT 'Pending'  FOR account_status;
+ALTER TABLE Wasaeq.[USER] ADD CONSTRAINT DF_USER_created DEFAULT GETDATE() FOR created_at;
+
+ALTER TABLE Wasaeq.COURIER ADD CONSTRAINT CK_COURIER_duty   CHECK (duty_status IN ('Online', 'Offline'));
+ALTER TABLE Wasaeq.COURIER ADD CONSTRAINT CK_COURIER_rating CHECK (rating BETWEEN 0 AND 5);
+ALTER TABLE Wasaeq.COURIER ADD CONSTRAINT DF_COURIER_duty   DEFAULT 'Offline' FOR duty_status;
+
+ALTER TABLE Wasaeq.DOCUMENT_TYPE        ADD CONSTRAINT CK_DOCTYPE_fee   CHECK (base_fee > 0);
+ALTER TABLE Wasaeq.DELIVERY_SPEED_TIER  ADD CONSTRAINT CK_TIER_hours    CHECK (max_hours > 0);
+ALTER TABLE Wasaeq.DELIVERY_SPEED_TIER  ADD CONSTRAINT CK_TIER_fee      CHECK (extra_fee >= 0);
+ALTER TABLE Wasaeq.DOCUMENT_REQUIREMENT ADD CONSTRAINT DF_REQ_mandatory DEFAULT 1 FOR is_mandatory;
+
+ALTER TABLE Wasaeq.SERVICE_REQUEST ADD CONSTRAINT CK_REQUEST_status CHECK (current_status IN
+    ('Submitted', 'Courier Assigned', 'Attachments Verified', 'At Registry Office',
+     'Document Issued', 'Out for Delivery', 'Delivered', 'Cancelled'));
+ALTER TABLE Wasaeq.SERVICE_REQUEST ADD CONSTRAINT CK_REQUEST_total   CHECK (total_amount > 0);
+ALTER TABLE Wasaeq.SERVICE_REQUEST ADD CONSTRAINT DF_REQUEST_status  DEFAULT 'Submitted' FOR current_status;
+ALTER TABLE Wasaeq.SERVICE_REQUEST ADD CONSTRAINT DF_REQUEST_created DEFAULT GETDATE()   FOR created_at;
+
+ALTER TABLE Wasaeq.ATTACHMENT ADD CONSTRAINT CK_ATTACH_status CHECK (verification_status IN ('Pending', 'Verified', 'Rejected'));
+ALTER TABLE Wasaeq.ATTACHMENT ADD CONSTRAINT CK_ATTACH_type   CHECK (file_type IN ('PDF', 'JPG', 'JPEG', 'PNG'));
+ALTER TABLE Wasaeq.ATTACHMENT ADD CONSTRAINT DF_ATTACH_status   DEFAULT 'Pending' FOR verification_status;
+ALTER TABLE Wasaeq.ATTACHMENT ADD CONSTRAINT DF_ATTACH_uploaded DEFAULT GETDATE() FOR uploaded_at;
+
+ALTER TABLE Wasaeq.STATUS_LOG ADD CONSTRAINT CK_LOG_status CHECK (status_value IN
+    ('Submitted', 'Courier Assigned', 'Attachments Verified', 'At Registry Office',
+     'Document Issued', 'Out for Delivery', 'Delivered', 'Cancelled'));
+ALTER TABLE Wasaeq.STATUS_LOG ADD CONSTRAINT DF_LOG_time DEFAULT GETDATE() FOR logged_at;
+
+ALTER TABLE Wasaeq.PAYMENT_TRANSACTION ADD CONSTRAINT CK_PAY_amount CHECK (amount > 0);
+ALTER TABLE Wasaeq.PAYMENT_TRANSACTION ADD CONSTRAINT CK_PAY_status CHECK (payment_status IN ('Success', 'Failed', 'Pending', 'Refunded'));
+
+ALTER TABLE Wasaeq.FEEDBACK_REVIEW ADD CONSTRAINT DF_REVIEW_date DEFAULT GETDATE() FOR review_date;
+
+ALTER TABLE Wasaeq.SUPPORT_TICKET ADD CONSTRAINT CK_TICKET_status CHECK (status IN ('Open', 'In Progress', 'Resolved', 'Closed'));
+ALTER TABLE Wasaeq.SUPPORT_TICKET ADD CONSTRAINT CK_TICKET_type   CHECK (ticket_type IN ('Complaint', 'Refund Request', 'Dispute', 'Inquiry', 'Feedback'));
+ALTER TABLE Wasaeq.SUPPORT_TICKET ADD CONSTRAINT DF_TICKET_status  DEFAULT 'Open'    FOR status;
+ALTER TABLE Wasaeq.SUPPORT_TICKET ADD CONSTRAINT DF_TICKET_created DEFAULT GETDATE() FOR created_at;
+GO
+
+
 -- ---------------------------------------Verify --------------------------------.
 SELECT 'USER' AS Table_Name, COUNT(*) AS Total_Records FROM Wasaeq.[USER]
 UNION ALL
