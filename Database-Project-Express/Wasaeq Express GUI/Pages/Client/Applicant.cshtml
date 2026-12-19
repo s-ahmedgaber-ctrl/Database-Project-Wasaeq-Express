@@ -1,5 +1,6 @@
 @page
 @model Wasaeq_Express_GUI.Pages.Client.ApplicantModel
+@using System.Data
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     Layout = null;
@@ -426,7 +427,7 @@
         <a class="logout" asp-page="/Guest/Login">Exit demo / Log out</a>
     </aside>
     <main>
-        <div class="demo">Phase 1 GUI · Database not connected</div>
+        <div class="demo">Phase 2 · Connected to database · Test client #@Wasaeq_Express_GUI.Data.TestUser.ClientId</div>
         <div inert>
             <header class="heading">
                 <h1>Dashboard</h1>
@@ -477,19 +478,35 @@
                 {
                     <div id="notice" class="error" role="status">@Model.Notice</div>
                 }
-                <div class="steps"><span class="step">1 Document</span><span class="step current">2 Applicant</span><span class="step">3 Attachments</span><span class="step">4 Delivery &amp; Pay</span></div><p class="muted">Preview only. Do not enter real personal information.</p><div class="fields">
-                    <label>National ID / Iqama number
-                        <input id="NationalId" type="text" autocomplete="off" />
+                <div class="steps"><span class="step">1 Document</span><span class="step current">2 Applicant</span><span class="step">3 Attachments</span><span class="step">4 Delivery &amp; Pay</span></div>
+                <form method="post">
+                    <div class="fields">
+                        <label>National ID
+                            <input type="text" value="@Model.NationalId" readonly />
+                        </label>
+                        <label>Full name of holder
+                            <input type="text" value="@Model.HolderName" readonly />
+                        </label>
+                    </div>
+                    <p class="muted">These come from your account (Profile &amp; Settings).</p>
+                    <label>Delivery street address
+                        <input name="Street" type="text" value="@Model.Street" maxlength="100" required autocomplete="off" />
                     </label>
-                    <label>Full name of holder
-                        <input id="Holder" type="text" autocomplete="off" />
+                    <label>District
+                        <select name="DistrictCity" required>
+                            <option value="">Select district</option>
+                            @foreach (DataRow d in Model.Districts.Rows)
+                            {
+                                var v = d["district"] + "|" + d["city"];
+                                <option value="@v" selected="@(v == Model.DistrictCity)">@d["district"], @d["city"]</option>
+                            }
+                        </select>
                     </label>
-                </div><label>Delivery address
-                    <input id="Address" type="text" autocomplete="off" />
-                </label><div class="actions end">
-                    <a class="button secondary" asp-page="/Client/RequestDocument">Back</a>
-                    <a class="button" asp-page="/Client/Attachments">Next screen (preview)</a>
-                </div>
+                    <div class="actions end">
+                        <a class="button secondary" asp-page="/Client/RequestDocument">Back</a>
+                        <button type="submit">Next</button>
+                    </div>
+                </form>
             </section>
         </div>
         <footer>Wasaeq Express · Team 18 · Fall 2026</footer>

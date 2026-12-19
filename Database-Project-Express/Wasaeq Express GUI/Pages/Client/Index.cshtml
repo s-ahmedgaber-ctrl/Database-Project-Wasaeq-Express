@@ -435,6 +435,10 @@
         {
             <div id="notice" class="error" role="status">@Model.Notice</div>
         }
+        @if (TempData["Created"] is string created)
+        {
+            <div id="notice" role="status">@created</div>
+        }
         <section class="panel ">
             <h2>Welcome@(string.IsNullOrEmpty(Model.ClientName) ? "" : ", " + Model.ClientName)</h2>
             <p class="muted">Manage and track your official document requests.</p><div class="actions end">

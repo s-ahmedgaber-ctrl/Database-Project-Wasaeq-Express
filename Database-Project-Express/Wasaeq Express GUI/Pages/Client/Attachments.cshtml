@@ -1,5 +1,6 @@
 @page
 @model Wasaeq_Express_GUI.Pages.Client.AttachmentsModel
+@using System.Data
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     Layout = null;
@@ -426,7 +427,7 @@
         <a class="logout" asp-page="/Guest/Login">Exit demo / Log out</a>
     </aside>
     <main>
-        <div class="demo">Phase 1 GUI · Database not connected</div>
+        <div class="demo">Phase 2 · Connected to database · Test client #@Wasaeq_Express_GUI.Data.TestUser.ClientId</div>
         <div inert>
             <header class="heading">
                 <h1>Dashboard</h1>
@@ -477,15 +478,42 @@
                 {
                     <div id="notice" class="error" role="status">@Model.Notice</div>
                 }
-                <div class="steps"><span class="step">1 Document</span><span class="step">2 Applicant</span><span class="step current">3 Attachments</span><span class="step">4 Delivery &amp; Pay</span></div><div class="empty-box">No document selected. Required attachment list is not loaded.</div><p class="muted">Accepted formats: PDF, JPG or PNG, maximum 5 MB per file. Upload is unavailable until a request and its requirements are loaded.</p><label>Required attachments
-                    <input id="RequiredFile" type="file" disabled autocomplete="off" accept=".pdf,.jpg,.jpeg,.png" />
-                </label><label>Optional attachments
-                    <input id="OptionalFile" type="file" disabled autocomplete="off" accept=".pdf,.jpg,.jpeg,.png" />
-                </label><div class="actions end">
-                    <a class="button secondary" asp-page="/Client/Applicant">Back</a>
-                    <button type="submit" disabled>Next</button>
-                    <a class="button" asp-page="/Client/Checkout">Next screen (preview)</a>
-                </div>
+                <div class="steps"><span class="step">1 Document</span><span class="step">2 Applicant</span><span class="step current">3 Attachments</span><span class="step">4 Delivery &amp; Pay</span></div>
+                <p class="muted"><strong>@Model.DocumentName</strong> · Accepted formats: PDF, JPG or PNG, maximum 5 MB per file.</p>
+                @if (!string.IsNullOrEmpty(Model.Success))
+                {
+                    <div id="notice" role="status">@Model.Success</div>
+                }
+                <form method="post" enctype="multipart/form-data">
+                    @if (Model.Requirements.Count == 0)
+                    {
+                        <div class="empty-box">This document needs no attachments.</div>
+                    }
+                    @foreach (var r in Model.Requirements)
+                    {
+                        <div class="option">
+                            <div class="row-between">
+                                <strong>@r.Description</strong>
+                                <span class="@(r.Mandatory ? "pill warn" : "pill")">@(r.Mandatory ? "Required" : "Optional")</span>
+                            </div>
+                            @if (r.UploadedName != null)
+                            {
+                                <p class="muted"><span class="pill good">Uploaded</span> @r.UploadedName — choose a new file to replace it.</p>
+                            }
+                            else
+                            {
+                                <p class="muted">Not uploaded yet.</p>
+                            }
+                            <input type="file" name="@("file_" + r.RequirementNo)" accept=".pdf,.jpg,.jpeg,.png" />
+                        </div>
+                    }
+                    <p class="muted">Next continues once every required file is uploaded.</p>
+                    <div class="actions end">
+                        <a class="button secondary" asp-page="/Client/Applicant">Back</a>
+                        <button type="submit" class="secondary" asp-page-handler="Upload">Upload</button>
+                        <button type="submit" asp-page-handler="Next">Next</button>
+                    </div>
+                </form>
             </section>
         </div>
         <footer>Wasaeq Express · Team 18 · Fall 2026</footer>

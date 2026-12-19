@@ -6,9 +6,8 @@ namespace Wasaeq_Express_GUI.Pages.Client
 {
     public class IndexModel : PageModel
     {
-        // TEMPORARY: until Ahmed's login is merged, the dashboard shows client 18 (has active requests in T18.sql).
-        // Then replace this with:  int clientId = User.GetUserId();
-        private const int TestClientId = 18;
+        // TEMPORARY: until Ahmed's login is merged (then use User.GetUserId(); see Data/TestUser.cs)
+        private const int TestClientId = TestUser.ClientId;
 
         // Request lifecycle, in order (same values as SERVICE_REQUEST.current_status and STATUS_LOG.status).
         public static readonly string[] Stages =

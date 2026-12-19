@@ -8,6 +8,15 @@ Database.ConnectionString = builder.Configuration.GetConnectionString("WasaeqDb"
 // Add services to the container.
 builder.Services.AddRazorPages();
 
+// Session: keeps the "New Document Request" wizard's answers while the client moves between its 4 steps
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(30);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+});
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -21,6 +30,8 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseRouting();
+
+app.UseSession();
 
 app.UseAuthorization();
 

@@ -1,5 +1,6 @@
 @page
 @model Wasaeq_Express_GUI.Pages.Client.RequestDocumentModel
+@using System.Data
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     Layout = null;
@@ -426,7 +427,7 @@
         <a class="logout" asp-page="/Guest/Login">Exit demo / Log out</a>
     </aside>
     <main>
-        <div class="demo">Phase 1 GUI · Database not connected</div>
+        <div class="demo">Phase 2 · Connected to database · Test client #@Wasaeq_Express_GUI.Data.TestUser.ClientId</div>
         <div inert>
             <header class="heading">
                 <h1>Dashboard</h1>
@@ -477,19 +478,39 @@
                 {
                     <div id="notice" class="error" role="status">@Model.Notice</div>
                 }
-                <div class="steps"><span class="step current">1 Document</span><span class="step">2 Applicant</span><span class="step">3 Attachments</span><span class="step">4 Delivery &amp; Pay</span></div><label>Government agency
-                    <select id="Agency">
-                        <option value="">Select government agency</option>
-                    </select>
-                </label><label>Document type
-                    <select id="Document">
-                        <option value="">Select document type</option>
-                    </select>
-                </label><p class="muted">Database not connected. No records have been loaded.</p><p class="muted">No catalog is loaded. Use the preview link to inspect the next screen.</p><div class="actions end">
-                    <button type="submit" disabled>Next</button>
-                    <a class="button secondary" asp-page="/Client/Index">Cancel</a>
-                    <a class="button" asp-page="/Client/Applicant">Next screen (preview)</a>
-                </div>
+                <div class="steps"><span class="step current">1 Document</span><span class="step">2 Applicant</span><span class="step">3 Attachments</span><span class="step">4 Delivery &amp; Pay</span></div>
+                <form method="get">
+                    <label>Government agency
+                        <select name="AgencyId" onchange="this.form.submit()">
+                            <option value="">Select government agency</option>
+                            @foreach (DataRow a in Model.Agencies.Rows)
+                            {
+                                var id = Convert.ToInt32(a["agency_id"]);
+                                <option value="@id" selected="@(id == Model.AgencyId)">@a["agency_name"] — @a["address"]</option>
+                            }
+                        </select>
+                    </label>
+                    <noscript><button type="submit" class="secondary">Show documents</button></noscript>
+                </form>
+                <form method="post">
+                    <input type="hidden" name="AgencyId" value="@Model.AgencyId" />
+                    <label>Document type
+                        <select name="DocTypeId" disabled="@(Model.AgencyId == null)">
+                            <option value="">@(Model.AgencyId == null ? "Choose an agency first" : "Select document type")</option>
+                            @foreach (DataRow d in Model.Documents.Rows)
+                            {
+                                var id = Convert.ToInt32(d["doc_type_id"]);
+                                <option value="@id" selected="@(id == Model.DocTypeId)">@d["name"] — @Convert.ToDecimal(d["base_fee"]).ToString("0.00") EGP</option>
+                            }
+                        </select>
+                    </label>
+                    <p class="muted">Only documents issued by the selected agency are listed. Delivery fees are added in step 4.</p>
+                    <div class="actions end">
+                        <a class="button secondary" asp-page="/Client/RequestDocument" asp-route-restart="true">Start over</a>
+                        <a class="button secondary" asp-page="/Client/Index">Cancel</a>
+                        <button type="submit" disabled="@(Model.AgencyId == null)">Next</button>
+                    </div>
+                </form>
             </section>
         </div>
         <footer>Wasaeq Express · Team 18 · Fall 2026</footer>
