@@ -12,360 +12,59 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>@ViewData["Title"] | Wasaeq Express</title>
     <style>
-        * {
-            box-sizing:border-box
+        * { box-sizing:border-box }
+        body { margin:0; font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif; color:#202a35; background:#f4f6f8; display:grid; grid-template-columns:230px minmax(0,1fr); min-height:100vh }
+        .sidebar { background:#e9eef1; display:flex; flex-direction:column; gap:16px; padding:26px 16px; position:sticky; top:0; height:100vh; border-right:1px solid #d6dfe5 }
+        .brand { font-weight:800; font-size:21px; color:#192e3c; text-decoration:none }
+        .role { align-self:flex-start; border:1px solid #c9d3da; border-radius:20px; padding:3px 12px; font-size:12px }
+        .sidebar nav { display:grid; gap:7px }
+        .sidebar nav a,.logout { padding:12px; color:#34444f; text-decoration:none; border-radius:5px }
+        .sidebar nav a:hover,.sidebar nav a.active { background:#fff; box-shadow:0 0 0 1px #d1d9df; color:#132d3d; font-weight:600 }
+        .logout { margin-top:auto; border-top:1px solid #cbd5dc }
+        main { padding:26px 32px; min-width:0; max-width:1500px; width:100% }
+        .heading { margin:16px 0 26px }
+        .heading h1 { font-size:28px; line-height:1.2; margin:0 0 7px }
+        .heading p,.muted { color:#5c6b77; margin:0 0 12px }
+        .demo { font-size:12px; color:#64727e; border-bottom:1px solid #dbe1e5; padding-bottom:10px }
+        .metric,.panel { background:white; border:1px solid #d7dfe5; border-radius:6px; padding:20px; box-shadow:0 2px 5px #23374708 }
+        .panel { margin-bottom:20px }
+        .panel h2 { font-size:18px; margin:0 0 16px; padding-bottom:10px; border-bottom:1px solid #e1e7eb }
+        .panel h3 { font-size:15px }
+        .table-wrap { overflow-x:auto }
+        table { width:100%; border-collapse:collapse; font-size:14px; margin-bottom:12px }
+        th,td { text-align:left; padding:12px 9px; border-bottom:1px solid #dce3e8; vertical-align:middle }
+        th { background:#e9eef2; color:#34444f; font-size:12px }
+        tbody tr:nth-child(even) { background:#f8fafb }
+        label { display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:600; margin-bottom:12px }
+        input,select,textarea { font:inherit; font-weight:400; border:1px solid #bdcbd5; border-radius:4px; padding:10px; background:white; color:inherit; width:100%; min-width:0 }
+        textarea { min-height:80px; resize:vertical }
+        input:focus,select:focus,textarea:focus { outline:2px solid #7a9bad; outline-offset:1px }
+        button,.button { font:inherit; font-size:13px; font-weight:600; border:1px solid #243a47; border-radius:4px; background:#243a47; color:white; padding:9px 14px; cursor:pointer; text-decoration:none; display:inline-block; text-align:center }
+        button:hover,.button:hover { filter:brightness(1.15) }
+        button:disabled { opacity:.45; cursor:not-allowed }
+        .secondary { background:white; color:#243a47; border-color:#aebdc8 }
+        .fields,.two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+        .actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:12px }
+        .actions.end { justify-content:flex-end }
+        #notice { margin:12px 0; padding:12px; background:#e6f0ea; border:1px solid #c8dfce; border-radius:5px }
+        #notice.error { background:#fae5e7; border-color:#e9c0c6 }
+        footer { color:#65747d; font-size:12px; border-top:1px solid #dbe1e5; padding-top:14px; margin-top:30px }
+        [hidden] { display:none!important }
+        a { color:#264e68 }
+        p { overflow-wrap:anywhere }
+        ul { padding-left:22px }
+        @@media(max-width:1000px) { body { grid-template-columns:185px minmax(0,1fr) }
+        main { padding:20px }
         }
-        body {
-            margin:0;
-            font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif;
-            color:#202a35;
-            background:#f4f6f8;
-            display:grid;
-            grid-template-columns:230px minmax(0,1fr);
-            min-height:100vh
+        @@media(max-width:700px) { body { display:block }
+        .sidebar { position:static; height:auto; padding:15px }
+        .sidebar nav { grid-template-columns:repeat(2,1fr) }
+        .logout { margin-top:0 }
+        main { padding:16px }
+        .metrics,.metrics.four,.fields,.filters { grid-template-columns:repeat(2,minmax(0,1fr)) }
+        .heading h1 { font-size:24px }
         }
-        .sidebar {
-            background:#e9eef1;
-            display:flex;
-            flex-direction:column;
-            gap:16px;
-            padding:26px 16px;
-            position:sticky;
-            top:0;
-            height:100vh;
-            border-right:1px solid #d6dfe5
-        }
-        .brand {
-            font-weight:800;
-            font-size:21px;
-            color:#192e3c;
-            text-decoration:none
-        }
-        .role {
-            align-self:flex-start;
-            border:1px solid #c9d3da;
-            border-radius:20px;
-            padding:3px 12px;
-            font-size:12px
-        }
-        .sidebar nav {
-            display:grid;
-            gap:7px
-        }
-        .sidebar nav a,.logout {
-            padding:12px;
-            color:#34444f;
-            text-decoration:none;
-            border-radius:5px
-        }
-        .sidebar nav a:hover,.sidebar nav a.active {
-            background:#fff;
-            box-shadow:0 0 0 1px #d1d9df;
-            color:#132d3d;
-            font-weight:600
-        }
-        .logout {
-            margin-top:auto;
-            border-top:1px solid #cbd5dc
-        }
-        main {
-            padding:26px 32px;
-            min-width:0;
-            max-width:1500px;
-            width:100%
-        }
-        .heading {
-            margin:16px 0 26px
-        }
-        .heading h1 {
-            font-size:28px;
-            line-height:1.2;
-            margin:0 0 7px
-        }
-        .heading p,.muted {
-            color:#5c6b77;
-            margin:0 0 12px
-        }
-        .demo {
-            font-size:12px;
-            color:#64727e;
-            border-bottom:1px solid #dbe1e5;
-            padding-bottom:10px
-        }
-        .metrics {
-            display:grid;
-            grid-template-columns:repeat(3,minmax(0,1fr));
-            gap:16px;
-            margin:0 0 24px
-        }
-        .metrics.four {
-            grid-template-columns:repeat(4,minmax(0,1fr))
-        }
-        .metric,.panel {
-            background:white;
-            border:1px solid #d7dfe5;
-            border-radius:6px;
-            padding:20px;
-            box-shadow:0 2px 5px #23374708
-        }
-        .metric {
-            display:block;
-            text-decoration:none;
-            color:inherit
-        }
-        .metric:hover {
-            border-color:#6b8a9b
-        }
-        .metric span {
-            display:block;
-            color:#5c6b77;
-            font-size:13px
-        }
-        .metric strong {
-            display:block;
-            font-size:27px;
-            margin-top:8px;
-            line-height:1.2
-        }
-        .panel {
-            margin-bottom:20px
-        }
-        .panel h2 {
-            font-size:18px;
-            margin:0 0 16px;
-            padding-bottom:10px;
-            border-bottom:1px solid #e1e7eb
-        }
-        .panel h3 {
-            font-size:15px
-        }
-        .table-wrap {
-            overflow-x:auto
-        }
-        table {
-            width:100%;
-            border-collapse:collapse;
-            font-size:14px;
-            margin-bottom:12px
-        }
-        th,td {
-            text-align:left;
-            padding:12px 9px;
-            border-bottom:1px solid #dce3e8;
-            vertical-align:middle
-        }
-        th {
-            background:#e9eef2;
-            color:#34444f;
-            font-size:12px
-        }
-        tbody tr:nth-child(even) {
-            background:#f8fafb
-        }
-        label {
-            display:flex;
-            flex-direction:column;
-            gap:6px;
-            font-size:13px;
-            font-weight:600;
-            margin-bottom:12px
-        }
-        input,select,textarea {
-            font:inherit;
-            font-weight:400;
-            border:1px solid #bdcbd5;
-            border-radius:4px;
-            padding:10px;
-            background:white;
-            color:inherit;
-            width:100%;
-            min-width:0
-        }
-        textarea {
-            min-height:80px;
-            resize:vertical
-        }
-        input:focus,select:focus,textarea:focus {
-            outline:2px solid #7a9bad;
-            outline-offset:1px
-        }
-        button,.button {
-            font:inherit;
-            font-size:13px;
-            font-weight:600;
-            border:1px solid #243a47;
-            border-radius:4px;
-            background:#243a47;
-            color:white;
-            padding:9px 14px;
-            cursor:pointer;
-            text-decoration:none;
-            display:inline-block;
-            text-align:center
-        }
-        button:hover,.button:hover {
-            filter:brightness(1.15)
-        }
-        button:disabled {
-            opacity:.45;
-            cursor:not-allowed
-        }
-        .secondary {
-            background:white;
-            color:#243a47;
-            border-color:#aebdc8
-        }
-        .danger {
-            background:#8b3440;
-            border-color:#8b3440
-        }
-        .filters {
-            display:grid;
-            grid-template-columns:2fr 1fr 1fr auto;
-            align-items:end;
-            gap:12px;
-            margin-bottom:20px
-        }
-        .filters label {
-            margin:0
-        }
-        .fields,.two {
-            display:grid;
-            grid-template-columns:repeat(2,minmax(0,1fr));
-            gap:12px
-        }
-        .actions {
-            display:flex;
-            flex-wrap:wrap;
-            gap:8px;
-            align-items:center;
-            margin-top:12px
-        }
-        .actions.end {
-            justify-content:flex-end
-        }
-        .table-actions {
-            display:flex;
-            flex-wrap:wrap;
-            gap:5px
-        }
-        .table-actions button {
-            padding:5px 8px
-        }
-        .pill {
-            display:inline-block;
-            padding:3px 8px;
-            border-radius:20px;
-            background:#e9eef2;
-            color:#34444f;
-            font-size:12px;
-            white-space:nowrap
-        }
-        .pill.good {
-            background:#e0f0e7;
-            color:#24543a
-        }
-        .pill.warn {
-            background:#fff0d9;
-            color:#77511a
-        }
-        .pill.bad {
-            background:#f8e3e5;
-            color:#842f3a
-        }
-        #notice {
-            margin:12px 0;
-            padding:12px;
-            background:#e6f0ea;
-            border:1px solid #c8dfce;
-            border-radius:5px
-        }
-        #notice.error {
-            background:#fae5e7;
-            border-color:#e9c0c6
-        }
-        .barrow {
-            display:grid;
-            grid-template-columns:95px 1fr 35px;
-            gap:8px;
-            align-items:center;
-            margin:12px 0
-        }
-        .track {
-            background:#edf1f3;
-            height:16px;
-            border-radius:3px;
-            overflow:hidden
-        }
-        .bar {
-            background:#526f80;
-            height:100%
-        }
-        footer {
-            color:#65747d;
-            font-size:12px;
-            border-top:1px solid #dbe1e5;
-            padding-top:14px;
-            margin-top:30px
-        }
-        [hidden] {
-            display:none!important
-        }
-        a {
-            color:#264e68
-        }
-        p {
-            overflow-wrap:anywhere
-        }
-        ul {
-            padding-left:22px
-        }
-        @@media(max-width:1000px) {
-            body {
-                grid-template-columns:185px minmax(0,1fr)
-            }
-            main {
-                padding:20px
-            }
-            .two {
-                grid-template-columns:1fr
-            }
-            .metrics.four {
-                grid-template-columns:repeat(2,1fr)
-            }
-        }
-        @@media(max-width:700px) {
-            body {
-                display:block
-            }
-            .sidebar {
-                position:static;
-                height:auto;
-                padding:15px
-            }
-            .sidebar nav {
-                grid-template-columns:repeat(2,1fr)
-            }
-            .logout {
-                margin-top:0
-            }
-            main {
-                padding:16px
-            }
-            .metrics,.metrics.four,.fields,.filters {
-                grid-template-columns:repeat(2,minmax(0,1fr))
-            }
-            .metric strong {
-                font-size:20px
-            }
-            .heading h1 {
-                font-size:24px
-            }
-        }
-        @@media(max-width:410px) {
-            .metrics,.metrics.four,.fields,.filters {
-                grid-template-columns:1fr
-            }
+        @@media(max-width:410px) { .metrics,.metrics.four,.fields,.filters { grid-template-columns:1fr }
         }
     </style>
 </head>
@@ -386,7 +85,7 @@
         <a class="logout" asp-page="/Index">Exit admin demo</a>
     </aside>
     <main>
-        <div class="demo">Phase 1 GUI · Database not connected</div>
+        <div class="demo">Admin Control Panel</div>
         @if (!string.IsNullOrEmpty(Model.Notice))
         {
             <div id="notice" class="error" role="status">@Model.Notice</div>
@@ -404,14 +103,32 @@
                             <th scope="col">Document type</th>
                             <th scope="col">Base fee (EGP)</th>
                             <th scope="col">Requirements</th>
-                            <th scope="col">Active</th>
                             <th scope="col">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td colspan="5">No records available.</td>
-                        </tr>
+                        @if (Model.DocumentsTable.Rows.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="4">No records available.</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (System.Data.DataRow row in Model.DocumentsTable.Rows)
+                            {
+                                <tr>
+                                    <td>@row["name"]</td>
+                                    <td>@row["base_fee"]</td>
+                                    <td>@row["requirements_count"]</td>
+                                    <td>
+                                        <a asp-page-handler="Edit" asp-route-id="@row["doc_type_id"]">
+                                            Edit
+                                        </a>
+                                    </td>
+                                </tr>
+                            }
+                        }
                     </tbody>
                 </table>
             </div>
@@ -419,22 +136,71 @@
         <section class="panel" id="editor">
             <h2>Add / Edit Document Type</h2>
             <form method="post">
+                <input type="hidden" asp-for="DocumentId" />
                 <div class="fields">
                     <label>Document name<input asp-for="DocumentName" required /></label>
                     <label>Base fee (EGP)<input asp-for="BaseFee" type="number" min="0" step="0.01" required /></label>
-                    <label>Standard fee (EGP)<input asp-for="StandardFee" type="number" min="0" step="0.01" required /></label>
-                    <label>Express fee (EGP)<input asp-for="ExpressFee" type="number" min="0" step="0.01" required /></label>
-                </div>
-                <label>
-                    Required attachments
-                    <textarea asp-for="Requirements" required placeholder="One or more requirements"></textarea>
-                </label>
+                </div>               
                 <div class="actions">
                     <button type="submit">Save document</button>
                     <a class="button secondary" asp-page="/Admin/Documents">New / Clear</a>
                 </div>
             </form>
         </section>
+        @if (Model.DocumentId != null)
+        {
+            <section class="panel">
+                <h2>Manage Document Requirements</h2>
+                <p>Selected document: @Model.DocumentName</p>
+                @if (Model.RequirementsTable.Rows.Count == 0)
+                {
+                    <p>No requirements available.</p>
+                }
+                @foreach (System.Data.DataRow row in Model.RequirementsTable.Rows)
+                {
+                    <form method="post">
+                        <input type="hidden" name="documentId" value="@Model.DocumentId" />
+                        <input type="hidden" name="requirementNo" value="@row["requirement_no"]" />
+                        <div class="fields">
+                            <label>
+                                Requirement number
+                                <input value="@row["requirement_no"]" readonly />
+                            </label>
+                            <label>
+                                Description
+                                <input name="description" value="@row["description"]" required />
+                            </label>
+                            <label>
+                                Mandatory
+                                <input type="checkbox" name="mandatory" value="true" checked="@(Convert.ToBoolean(row["is_mandatory"]))" />
+                            </label>
+                        </div>
+                        <div class="actions">
+                            <button type="submit" asp-page-handler="UpdateRequirement">Update</button>
+                            <button type="submit" asp-page-handler="DeleteRequirement" formnovalidate onclick="return confirm('Delete this requirement?');">Delete</button>
+                        </div>
+                    </form>
+                    <hr />
+                }
+                <h2>Add New Requirement</h2>
+                <form method="post" asp-page-handler="AddRequirement">
+                    <input type="hidden" name="documentId" value="@Model.DocumentId" />
+                    <div class="fields">
+                        <label>
+                            Requirement description
+                            <input name="description" required />
+                        </label>
+                        <label>
+                            Mandatory
+                            <input type="checkbox" name="mandatory" value="true" checked />
+                        </label>
+                    </div>
+                    <div class="actions">
+                        <button type="submit">Add Requirement</button>
+                    </div>
+                </form>
+            </section>
+        }
         <footer>Wasaeq Express · Team 18 · Fall 2026</footer>
     </main>
 </body>

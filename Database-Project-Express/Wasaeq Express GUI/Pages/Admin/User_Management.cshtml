@@ -386,7 +386,8 @@
         <a class="logout" asp-page="/Index">Exit admin demo</a>
     </aside>
     <main>
-        <div class="demo">Phase 1 GUI · Database not connected</div>
+        <div class="demo">Admin Control Panel</div>
+        @if (!string.IsNullOrEmpty(Model.Notice)) { <p role="status">@Model.Notice</p> }
         <header class="heading">
             <h1>@ViewData["Title"]</h1>
             <p>Approve, verify, suspend, reactivate or remove registered accounts.</p>
@@ -429,25 +430,50 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td colspan="6">No records available.</td>
-                        </tr>
+                        @if (Model.UsersTable.Rows.Count == 0)
+                        { <tr><td colspan="6">No records available.</td></tr> }
+                        @foreach (System.Data.DataRow row in Model.UsersTable.Rows)
+                        {
+                            <tr>
+                                <td>@row["full_name"]</td>
+                                <td>@row["role_name"]</td>
+                                <td>@row["phone"] / @row["email"]</td>
+                                <td>@(row["account_status"].ToString() is "Active" or "Suspended" ? "Verified" : row["account_status"].ToString())</td>
+                                <td>@row["account_status"]</td>
+                                <td><a asp-route-SelectedId="@(row["user_id"])" asp-route-Search="@Model.Search" asp-route-Role="@Model.Role" asp-route-Verification="@Model.Verification" asp-fragment="review">Review</a></td>
+                            </tr>
+                        }
                     </tbody>
                 </table>
             </div>
         </section>
         <section class="panel" id="review">
             <h2>Selected account review</h2>
-            <p>Select an account to review.</p>
-            <div class="actions">
-                <button type="button" disabled>View identity evidence</button>
-                <button type="button" disabled>Approve</button>
-                <button type="button" class="secondary" disabled>Reject</button>
-                <button type="button" class="secondary" disabled>Suspend</button>
-                <button type="button" class="secondary" disabled>Reactivate</button>
-                <button type="button" class="danger" disabled>Remove</button>
-                <button type="button" class="secondary" disabled>View account history</button>
-            </div>
+            @if (Model.SelectedUser == null)
+            { <p>Select an account to review.</p> }
+            else
+            {
+                var user = Model.SelectedUser;
+                var status = user["account_status"].ToString();
+                <p><strong>@user["full_name"]</strong> — @user["role_name"]</p>
+                <p>Email: @user["email"] | Phone: @user["phone"]</p>
+                <p>National ID: @user["national_id"] | Vehicle: @user["vehicle_type"]</p>
+                <p>Created: @user["created_at"] | Approved: @user["approved_at"] | Approved by: @user["approved_by"]</p>
+                <form method="post">
+                    <input type="hidden" asp-for="SelectedId" />
+                    <input type="hidden" asp-for="Search" />
+                    <input type="hidden" asp-for="Role" />
+                    <input type="hidden" asp-for="Verification" />
+                    <div class="actions">
+                        <button name="operation" value="Approve" disabled="@(status != "Pending")">Approve</button>
+                        <button name="operation" value="Reject" class="secondary" disabled="@(status != "Pending")">Reject</button>
+                        <button name="operation" value="Suspend" class="secondary" disabled="@(status != "Active")">Suspend</button>
+                        <button name="operation" value="Reactivate" class="secondary" disabled="@(status != "Suspended")">Reactivate</button>
+                        <button type="button" class="danger" disabled>Remove</button>
+                    </div>
+                </form>
+                <p>Identity files and full account history are not stored in the current schema. Removal is deferred.</p>
+            }
         </section>
         <footer>Wasaeq Express · Team 18 · Fall 2026</footer>
     </main>

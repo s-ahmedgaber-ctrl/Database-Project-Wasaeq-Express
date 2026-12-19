@@ -386,14 +386,14 @@
         <a class="logout" asp-page="/Index">Exit admin demo</a>
     </aside>
     <main>
-        <div class="demo">Phase 1 GUI · Database not connected</div>
+        <div class="demo">Admin Control Panel</div>
         @if (!string.IsNullOrEmpty(Model.Notice))
         {
             <div id="notice" class="error" role="status">@Model.Notice</div>
         }
         <header class="heading">
             <h1>@ViewData["Title"]</h1>
-            <p>Records used to validate eligible agencies and courier coverage.</p>
+            <p>Manage government agencies, service zones and delivery speed tiers.</p>
         </header>
         <div class="two">
             <section class="panel">
@@ -409,10 +409,17 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td colspan="4">No records available.</td>
-                            </tr>
-                        </tbody>
+@if (Model.AgenciesTable.Rows.Count == 0) { <tr><td colspan="4">No records available.</td></tr> }
+@foreach (System.Data.DataRow row in Model.AgenciesTable.Rows)
+{
+<tr>
+<td>@row["agency_name"]</td>
+<td>@row["zone_name"]</td>
+<td>@row["document_count"]</td>
+<td><a asp-page-handler="Edit" asp-route-kind="agency" asp-route-id="@(row["agency_id"])" asp-fragment="editor">Edit</a></td>
+</tr>
+}
+</tbody>
                     </table>
                 </div>
                 <button type="button" id="addAgency" class="secondary">Add agency</button>
@@ -429,10 +436,16 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td colspan="3">No records available.</td>
-                            </tr>
-                        </tbody>
+@if (Model.ZonesTable.Rows.Count == 0) { <tr><td colspan="3">No records available.</td></tr> }
+@foreach (System.Data.DataRow row in Model.ZonesTable.Rows)
+{
+<tr>
+<td>@row["zone_name"]</td>
+<td>@row["district_count"]</td>
+<td><a asp-page-handler="Edit" asp-route-kind="zone" asp-route-id="@(row["zone_id"])" asp-fragment="editor">Edit</a></td>
+</tr>
+}
+</tbody>
                     </table>
                 </div>
                 <button type="button" id="addZone" class="secondary">Add zone</button>
@@ -451,17 +464,25 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td colspan="4">No records available.</td>
-                        </tr>
-                    </tbody>
+@if (Model.TiersTable.Rows.Count == 0) { <tr><td colspan="4">No records available.</td></tr> }
+@foreach (System.Data.DataRow row in Model.TiersTable.Rows)
+{
+<tr>
+<td>@row["tier_name"]</td>
+<td>@row["max_hours"]</td>
+<td>@row["extra_fee"]</td>
+<td><a asp-page-handler="Edit" asp-route-kind="tier" asp-route-id="@(row["tier_id"])" asp-fragment="editor">Edit</a></td>
+</tr>
+}
+</tbody>
                 </table>
             </div>
             <button type="button" id="addTier" class="secondary">Add speed tier</button>
         </section>
         <section class="panel" id="editor">
             <h2>Edit selected agency / zone / speed tier</h2>
-            <form method="post" id="coverageForm">
+            <form method="post" asp-page="/Admin/Coverage" id="coverageForm">
+<input type="hidden" asp-for="RecordId" />
                 <label>
                     Record type
                     <select asp-for="Kind" id="kind">
@@ -472,11 +493,17 @@
                 </label>
                 <div class="fields">
                     <label>Name<input asp-for="Name" required /></label>
-                    <label data-kind="agency">Zone<select asp-for="Zone"><option value="">Select zone</option></select></label>
-                    <label data-kind="agency">Working hours<input asp-for="Hours" placeholder="09:00–15:00" /></label>
+                    <label data-kind="agency">Zone<select asp-for="Zone"><option value="">Select zone</option>
+@foreach (System.Data.DataRow row in Model.ZonesTable.Rows) { <option value="@(row["zone_id"])">@row["zone_name"]</option> }
+</select></label>
+                    <label data-kind="agency">Address<input asp-for="Address" maxlength="200" /></label>
+<label data-kind="zone">City<input asp-for="City" maxlength="100" /></label>
+<label data-kind="agency">Working hours<input asp-for="Hours" placeholder="09:00–15:00" /></label>
                     <label data-kind="tier">Maximum processing time (hours)<input asp-for="Time" type="number" min="1" /></label>
                     <label data-kind="tier">Fee (EGP)<input asp-for="Fee" type="number" min="0" step="0.01" /></label>
-                    <label data-kind="agency">Issued document types (select multiple)<select asp-for="Types" multiple size="4"></select></label>
+                    <label data-kind="agency">Issued document types (select multiple)<select asp-for="Types" multiple size="4">
+@foreach (System.Data.DataRow row in Model.DocumentsTable.Rows) { <option value="@(row["doc_type_id"])">@row["name"]</option> }
+</select></label>
                     <label data-kind="zone">Districts (comma-separated)<input asp-for="Districts" /></label>
                 </div>
                 <div class="actions">
@@ -485,7 +512,7 @@
                 </div>
             </form>
         </section>
-        <footer>Wasaeq Express · Team 18 · Fall 2026</footer>
+<footer>Wasaeq Express · Team 18 · Fall 2026</footer>
     </main>
     <script>
         // Show only the fields that belong to the selected record type.
@@ -498,13 +525,15 @@
                 field.hidden = !visible;
                 field.querySelectorAll('input, select').forEach(function (input) {
                     input.disabled = !visible;
-                    input.required = visible;
+                    input.required = visible && input.name !== 'Types' && input.name !== 'Districts';
                 });
             });
         }
 
         function startNew(type) {
             form.reset();
+            document.getElementById('RecordId').value = '';
+            form.querySelectorAll('select:not(#kind)').forEach(s => { Array.from(s.options).forEach(o => o.selected = false); if (!s.multiple) s.selectedIndex = 0; });
             // Clear values carried over from a previous blocked submission.
             form.querySelectorAll('input:not([type="hidden"])').forEach(function (input) {
                 input.value = '';
@@ -514,7 +543,7 @@
             document.getElementById('editor').scrollIntoView({ block: 'nearest' });
         }
 
-        kind.addEventListener('change', updateFields);
+        kind.addEventListener('change', function () { startNew(kind.value); });
         document.getElementById('addAgency').onclick = function () { startNew('agency'); };
         document.getElementById('addZone').onclick = function () { startNew('zone'); };
         document.getElementById('addTier').onclick = function () { startNew('tier'); };
