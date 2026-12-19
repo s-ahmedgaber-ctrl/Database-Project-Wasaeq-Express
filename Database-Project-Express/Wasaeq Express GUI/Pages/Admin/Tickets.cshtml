@@ -1,4 +1,5 @@
 @page
+@using System.Data
 @model Wasaeq_Express_GUI.Pages.Admin.TicketsModel
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
@@ -386,7 +387,7 @@
         <a class="logout" asp-page="/Index">Exit admin demo</a>
     </aside>
     <main>
-        <div class="demo">Phase 1 GUI · Database not connected</div>
+        <div class="demo">Phase 2 · Database connected</div>
         <header class="heading">
             <h1>@ViewData["Title"]</h1>
             <p>Review user issues and link resolutions to the related request.</p>
@@ -400,24 +401,28 @@
                 Category
                 <select asp-for="Category">
                     <option value="">All categories</option>
-                    <option value="Refund request">Refund request</option>
-                    <option value="Complaint">Complaint</option>
-                    <option value="Dispute">Dispute</option>
+                    @foreach (DataRow row in Model.CategoriesTable.Rows)
+                    {
+                        <option value="@(row["ticket_type"])">@row["ticket_type"]</option>
+                    }
                 </select>
             </label>
             <label>
                 Status
                 <select asp-for="Status">
                     <option value="">All statuses</option>
-                    <option value="Open">Open</option>
-                    <option value="In review">In review</option>
-                    <option value="Resolved">Resolved</option>
-                    <option value="Refund approved">Refund approved</option>
-                    <option value="Refund rejected">Refund rejected</option>
+                    @foreach (DataRow row in Model.StatusesTable.Rows)
+                    {
+                        <option value="@(row["status"])">@row["status"]</option>
+                    }
                 </select>
             </label>
             <button type="submit">Filter</button>
         </form>
+        @if (!string.IsNullOrEmpty(Model.Notice))
+        {
+            <div id="notice" class="error">@Model.Notice</div>
+        }
         <section class="panel">
             <div class="table-wrap">
                 <table>
@@ -432,29 +437,62 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td colspan="6">No records available.</td>
-                        </tr>
+                        @if (Model.TicketsTable.Rows.Count == 0)
+                        {
+                            <tr><td colspan="6">No records available.</td></tr>
+                        }
+                        @foreach (DataRow row in Model.TicketsTable.Rows)
+                        {
+                            <tr>
+                                <td>@row["ticket_id"]</td>
+                                <td>@row["full_name"]</td>
+                                <td>@(row.IsNull("request_no") ? "—" : row["request_client_user_id"] + " / " + row["request_no"])</td>
+                                <td>@row["ticket_type"]</td>
+                                <td><span class="pill">@row["status"]</span></td>
+                                <td><a class="button secondary" asp-page="/Admin/Tickets" asp-route-id="@(row["ticket_id"])" asp-route-search="@Model.Search" asp-route-category="@Model.Category" asp-route-status="@Model.Status" asp-fragment="review">Select</a></td>
+                            </tr>
+                        }
                     </tbody>
                 </table>
             </div>
         </section>
         <section class="panel" id="review">
             <h2>Selected ticket</h2>
-            <p>Select a ticket to review.</p>
-            <div class="fields">
-                <label>Resolution / admin note<textarea></textarea></label>
-                <label>
-                    Decision
-                    <select>
-                        <option>In review</option>
-                        <option>Resolved</option>
-                        <option>Refund approved</option>
-                        <option>Refund rejected</option>
-                    </select>
-                </label>
-            </div>
-            <button type="button" disabled>Save resolution</button>
+            @if (Model.SelectedTable.Rows.Count == 0)
+            {
+                <p>Select a ticket to review.</p>
+            }
+            else
+            {
+                var ticket = Model.SelectedTable.Rows[0];
+                var editable = ticket["status"].ToString() == "Open" || ticket["status"].ToString() == "In review";
+                var refund = string.Equals(ticket["ticket_type"].ToString(), "Refund request", StringComparison.OrdinalIgnoreCase);
+                <h3>Ticket @ticket["ticket_id"] — @ticket["subject"]</h3>
+                <p>Client: @ticket["full_name"] | Status: @ticket["status"]</p>
+                <p>@ticket["description"]</p>
+                <p>Related request: @(ticket.IsNull("request_no") ? "None" : ticket["request_client_user_id"] + " / " + ticket["request_no"])</p>
+                <form method="post">
+                    <input type="hidden" asp-for="Id" />
+                    <input type="hidden" asp-for="Search" />
+                    <input type="hidden" asp-for="Category" />
+                    <input type="hidden" asp-for="Status" />
+                    <div class="fields">
+                        <label>Resolution / admin note<textarea asp-for="Note" required readonly="@(!editable)"></textarea></label>
+                        <label>Decision
+                            <select asp-for="Decision" disabled="@(!editable)">
+                                <option value="In review">In review</option>
+                                <option value="Resolved">Resolved</option>
+                                @if (refund)
+                                {
+                                    <option value="Refund approved">Refund approved</option>
+                                    <option value="Refund rejected">Refund rejected</option>
+                                }
+                            </select>
+                        </label>
+                    </div>
+                    <button type="submit" disabled="@(!editable)">Save resolution</button>
+                </form>
+            }
         </section>
         <footer>Wasaeq Express · Team 18 · Fall 2026</footer>
     </main>

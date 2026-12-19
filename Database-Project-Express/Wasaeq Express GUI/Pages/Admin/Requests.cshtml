@@ -1,4 +1,5 @@
 @page
+@using System.Data
 @model Wasaeq_Express_GUI.Pages.Admin.RequestsModel
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
@@ -386,7 +387,7 @@
         <a class="logout" asp-page="/Index">Exit admin demo</a>
     </aside>
     <main>
-        <div class="demo">Phase 1 GUI · Database not connected</div>
+        <div class="demo">Admin Control Panel</div>
         <header class="heading">
             <h1>@ViewData["Title"]</h1>
             <p>Assign or reassign a courier to a request; view history and service constraints.</p>
@@ -400,15 +401,20 @@
                 Status
                 <select asp-for="Status">
                     <option value="">All statuses</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Processing">Processing</option>
-                    <option value="Completed">Completed</option>
+                    @foreach (DataRow row in Model.StatusTable.Rows)
+                    {
+                        <option value="@(row["current_status"])">@row["current_status"]</option>
+                    }
                 </select>
             </label>
             <label>
                 Service zone
                 <select asp-for="Zone">
                     <option value="">All zones</option>
+                    @foreach (DataRow row in Model.ZonesTable.Rows)
+                    {
+                        <option value="@(row["zone_id"])">@row["zone_name"] — @row["city"]</option>
+                    }
                 </select>
             </label>
             <button type="submit">Filter</button>
@@ -428,30 +434,80 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td colspan="7">No records available.</td>
-                        </tr>
+                        @if (Model.RequestsTable.Rows.Count == 0)
+                        {
+                            <tr><td colspan="7">No records available.</td></tr>
+                        }
+                        @foreach (DataRow row in Model.RequestsTable.Rows)
+                        {
+                            <tr>
+                                <td>@(row["client_user_id"])-@(row["request_no"])</td>
+                                <td>@row["full_name"]</td>
+                                <td>@row["document_name"]</td>
+                                <td>@row["agency_name"]</td>
+                                <td>@(row.IsNull("courier_name") ? "Unassigned" : row["courier_name"].ToString())</td>
+                                <td><span class="pill">@row["current_status"]</span></td>
+                                <td><a class="button" asp-page="/Admin/Requests" asp-route-ClientId="@(row["client_user_id"])" asp-route-RequestNo="@(row["request_no"])" asp-route-Search="@Model.Search" asp-route-Status="@Model.Status" asp-route-Zone="@Model.Zone" asp-fragment="assignment">Select</a></td>
+                            </tr>
+                        }
                     </tbody>
                 </table>
             </div>
         </section>
         <section class="panel" id="assignment">
             <h2>Assignment controls</h2>
-            <p>Select a request from the table.</p>
-            <div class="filters">
-                <label>
-                    Eligible courier
-                    <select disabled><option>Select courier</option></select>
-                </label>
-                <label>
-                    Dispatch notes
-                    <input placeholder="Optional note" />
-                </label>
-                <button type="button" disabled>Confirm assignment</button>
-            </div>
-            <p class="muted">Only verified, active, on-duty couriers covering the request zone without another open assignment are listed.</p>
+            @if (!string.IsNullOrEmpty(Model.Notice))
+            {
+                <div id="notice">@Model.Notice</div>
+            }
+            @if (Model.SelectedTable.Rows.Count == 0)
+            {
+                <p>Select a request from the table.</p>
+                <div class="filters"><label>Eligible courier<select disabled><option>Select courier</option></select></label><label>Dispatch notes<input disabled placeholder="Optional note" /></label><button disabled>Confirm assignment</button></div>
+            }
+            else
+            {
+                var selected = Model.SelectedTable.Rows[0];
+                <p>Request @Model.ClientId-@Model.RequestNo · @selected["delivery_district"], @selected["delivery_city"] · @selected["current_status"]</p>
+                @if (Convert.ToInt32(selected["can_dispatch"]) == 0)
+                {
+                    <p class="muted">Assignment unavailable: check request status, successful full payment and agency document coverage.</p>
+                }
+                else if (Model.CouriersTable.Rows.Count == 0)
+                {
+                    <p class="muted">No eligible couriers available.</p>
+                }
+                <form method="post" class="filters">
+                    <input type="hidden" asp-for="ClientId" />
+                    <input type="hidden" asp-for="RequestNo" />
+                    <input type="hidden" asp-for="Search" />
+                    <input type="hidden" asp-for="Status" />
+                    <input type="hidden" asp-for="Zone" />
+                    <label>Eligible courier
+                        <select asp-for="CourierId" required>
+                            <option value="">Select courier</option>
+                            @foreach (DataRow row in Model.CouriersTable.Rows)
+                            {
+                                <option value="@(row["user_id"])">@row["full_name"]</option>
+                            }
+                        </select>
+                    </label>
+                    <label>Dispatch notes<input asp-for="Notes" maxlength="400" placeholder="Optional note" /></label>
+                    <button type="submit" disabled="@(Model.CouriersTable.Rows.Count == 0)">Confirm assignment</button>
+                </form>
+            }
+            <p class="muted">Only active, on-duty couriers covering the request zone without another open assignment are listed. Existing legal delegation must match the courier.</p>
             <h3>Assignment history</h3>
-            <ul><li>No history recorded.</li></ul>
+            <ul>
+                @if (Model.HistoryTable.Rows.Count == 0)
+                {
+                    <li>No history recorded.</li>
+                }
+                @foreach (DataRow row in Model.HistoryTable.Rows)
+                {
+                    <li>@row["logged_at"] — @row["status_value"] — @row["full_name"] — @row["notes"]</li>
+                }
+            </ul>
         </section>
         <footer>Wasaeq Express · Team 18 · Fall 2026</footer>
     </main>

@@ -1,4 +1,5 @@
 @page
+@using System.Data
 @model Wasaeq_Express_GUI.Pages.Admin.AnalyticsModel
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
@@ -386,7 +387,7 @@
         <a class="logout" asp-page="/Index">Exit admin demo</a>
     </aside>
     <main>
-        <div class="demo">Phase 1 GUI · Database not connected</div>
+        <div class="demo">Phase 2 · Operational reports</div>
         @if (!string.IsNullOrEmpty(Model.Notice))
         {
             <div id="notice" class="error" role="status">@Model.Notice</div>
@@ -402,6 +403,10 @@
                 Zone
                 <select asp-for="Zone">
                     <option value="">All zones</option>
+                    @foreach (DataRow row in Model.ZonesTable.Rows)
+                    {
+                        <option value="@row["zone_id"]">@row["zone_name"] — @row["city"]</option>
+                    }
                 </select>
             </label>
             <button type="submit">Apply</button>
@@ -424,16 +429,43 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                <td colspan="2">No records available.</td>
-                            </tr>
+                            @if (Model.DocumentsTable.Rows.Count == 0)
+                            {
+                                <tr><td colspan="2">No records available.</td></tr>
+                            }
+                            @foreach (DataRow row in Model.DocumentsTable.Rows)
+                            {
+                                <tr><td>@row["document"]</td><td>@row["requests"]</td></tr>
+                            }
                         </tbody>
                     </table>
                 </div>
             </section>
             <section class="panel">
                 <h2>Peak hours / requests per period</h2>
-                <p>No request data available.</p>
+                @if (Model.HoursTable.Rows.Count == 0)
+                {
+                    <p>No request data available.</p>
+                }
+                else
+                {
+                    int maximum = 1;
+                    foreach (DataRow row in Model.HoursTable.Rows)
+                    {
+                        maximum = Math.Max(maximum, Convert.ToInt32(row["requests"]));
+                    }
+                    foreach (DataRow row in Model.HoursTable.Rows)
+                    {
+                        int hour = Convert.ToInt32(row["hour"]);
+                        int count = Convert.ToInt32(row["requests"]);
+                        int width = (int)(100.0 * count / maximum);
+                        <div class="barrow">
+                            <span>@(hour.ToString("00")):00</span>
+                            <div class="track"><div class="bar" style="width:@(width)%"></div></div>
+                            <span>@count</span>
+                        </div>
+                    }
+                }
             </section>
         </div>
         <div class="actions end">

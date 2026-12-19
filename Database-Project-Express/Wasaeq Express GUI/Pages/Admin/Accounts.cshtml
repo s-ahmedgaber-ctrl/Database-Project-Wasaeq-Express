@@ -1,4 +1,5 @@
 @page
+@using System.Data
 @model Wasaeq_Express_GUI.Pages.Admin.AccountsModel
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
@@ -386,7 +387,7 @@
         <a class="logout" asp-page="/Index">Exit admin demo</a>
     </aside>
     <main>
-        <div class="demo">Phase 1 GUI · Database not connected</div>
+        <div class="demo">Administrator account management</div>
         @if (!string.IsNullOrEmpty(Model.Notice))
         {
             <div id="notice" class="error" role="status">@Model.Notice</div>
@@ -400,13 +401,14 @@
             <form method="post">
                 <div class="fields">
                     <label>Full name<input asp-for="FullName" required /></label>
-                    <label>Email / username<input asp-for="Username" required /></label>
-                    <label>Initial password<input type="password" minlength="8" autocomplete="new-password" required /></label>
-                    <label>Confirm password<input type="password" minlength="8" autocomplete="new-password" required /></label>
+                    <label>Username<input asp-for="Username" maxlength="50" required /></label>
+                    <label>Email<input asp-for="Email" type="email" maxlength="100" required /></label>
+                    <label>Initial password<input name="Password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required /></label>
+                    <label>Confirm password<input name="ConfirmPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" required /></label>
                 </div>
-                <p class="muted">Account creation is unavailable until the database and authentication are connected. Do not enter real credentials.</p>
+                <p class="muted">Account creation requires an authenticated active Super Admin. New accounts receive standard Admin privileges.</p>
                 <div class="actions end">
-                    <button type="submit">Create admin account</button>
+                    <button type="submit" disabled="@(User.Identity?.IsAuthenticated != true || !User.IsInRole("Admin"))">Create admin account</button>
                 </div>
             </form>
         </section>
@@ -419,13 +421,23 @@
                             <th scope="col">Name</th>
                             <th scope="col">Username</th>
                             <th scope="col">Account status</th>
-                            <th scope="col">Action</th>
+                            <th scope="col">Privilege</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            <td colspan="4">No records available.</td>
-                        </tr>
+                        @if (Model.AdminsTable.Rows.Count == 0)
+                        {
+                            <tr><td colspan="4">No records available.</td></tr>
+                        }
+                        @foreach (DataRow row in Model.AdminsTable.Rows)
+                        {
+                            <tr>
+                                <td>@row["full_name"]</td>
+                                <td>@row["username"]</td>
+                                <td>@row["account_status"]</td>
+                                <td>@row["privilege_level"]</td>
+                            </tr>
+                        }
                     </tbody>
                 </table>
             </div>
