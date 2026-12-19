@@ -1,4 +1,9 @@
+using Wasaeq_Express_GUI.Data;
+
 var builder = WebApplication.CreateBuilder(args);
+
+// Database connection string from appsettings.json -> "ConnectionStrings": { "WasaeqDb": ... }
+Database.ConnectionString = builder.Configuration.GetConnectionString("WasaeqDb") ?? "";
 
 // Add services to the container.
 builder.Services.AddRazorPages();
