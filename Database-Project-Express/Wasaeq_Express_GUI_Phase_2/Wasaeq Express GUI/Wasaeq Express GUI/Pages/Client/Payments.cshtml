@@ -1,0 +1,485 @@
+@page
+@model Wasaeq_Express_GUI.Pages.Client.PaymentsModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = null;
+    ViewData["Title"] = "Payments & Receipts";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] | Wasaeq Express</title>
+    <style>
+        * {
+            box-sizing:border-box
+        }
+        body {
+            margin:0;
+            font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif;
+            color:#202a35;
+            background:#f4f6f8;
+            display:grid;
+            grid-template-columns:230px minmax(0,1fr);
+            min-height:100vh
+        }
+        .sidebar {
+            background:#e9eef1;
+            display:flex;
+            flex-direction:column;
+            gap:16px;
+            padding:26px 16px;
+            position:sticky;
+            top:0;
+            height:100vh;
+            border-right:1px solid #d6dfe5
+        }
+        .brand {
+            font-weight:800;
+            font-size:21px;
+            color:#192e3c;
+            text-decoration:none
+        }
+        .role {
+            align-self:flex-start;
+            border:1px solid #c9d3da;
+            border-radius:20px;
+            padding:3px 12px;
+            font-size:12px
+        }
+        .sidebar nav {
+            display:grid;
+            gap:7px
+        }
+        .sidebar nav a,.logout {
+            padding:12px;
+            color:#34444f;
+            text-decoration:none;
+            border-radius:5px
+        }
+        .sidebar nav a:hover,.sidebar nav a.active {
+            background:#fff;
+            box-shadow:0 0 0 1px #d1d9df;
+            color:#132d3d;
+            font-weight:600
+        }
+        .logout {
+            margin-top:auto;
+            border-top:1px solid #cbd5dc
+        }
+        main {
+            padding:26px 32px;
+            min-width:0;
+            max-width:1500px;
+            width:100%
+        }
+        .heading {
+            margin:16px 0 26px
+        }
+        .heading h1 {
+            font-size:28px;
+            line-height:1.2;
+            margin:0 0 7px
+        }
+        .heading p,.muted {
+            color:#5c6b77;
+            margin:0 0 12px
+        }
+        .demo {
+            font-size:12px;
+            color:#64727e;
+            border-bottom:1px solid #dbe1e5;
+            padding-bottom:10px
+        }
+        .metrics {
+            display:grid;
+            grid-template-columns:repeat(3,minmax(0,1fr));
+            gap:16px;
+            margin:0 0 24px
+        }
+        .metrics.four {
+            grid-template-columns:repeat(4,minmax(0,1fr))
+        }
+        .metric,.panel {
+            background:white;
+            border:1px solid #d7dfe5;
+            border-radius:6px;
+            padding:20px;
+            box-shadow:0 2px 5px #23374708
+        }
+        .metric {
+            display:block;
+            text-decoration:none;
+            color:inherit
+        }
+        .metric:hover {
+            border-color:#6b8a9b
+        }
+        .metric span {
+            display:block;
+            color:#5c6b77;
+            font-size:13px
+        }
+        .metric strong {
+            display:block;
+            font-size:27px;
+            margin-top:8px;
+            line-height:1.2
+        }
+        .panel {
+            margin-bottom:20px
+        }
+        .panel h2 {
+            font-size:18px;
+            margin:0 0 16px;
+            padding-bottom:10px;
+            border-bottom:1px solid #e1e7eb
+        }
+        .panel h3 {
+            font-size:15px
+        }
+        .table-wrap {
+            overflow-x:auto
+        }
+        table {
+            width:100%;
+            border-collapse:collapse;
+            font-size:14px;
+            margin-bottom:12px
+        }
+        th,td {
+            text-align:left;
+            padding:12px 9px;
+            border-bottom:1px solid #dce3e8;
+            vertical-align:middle
+        }
+        th {
+            background:#e9eef2;
+            color:#34444f;
+            font-size:12px
+        }
+        tbody tr:nth-child(even) {
+            background:#f8fafb
+        }
+        label {
+            display:flex;
+            flex-direction:column;
+            gap:6px;
+            font-size:13px;
+            font-weight:600;
+            margin-bottom:12px
+        }
+        input,select,textarea {
+            font:inherit;
+            font-weight:400;
+            border:1px solid #bdcbd5;
+            border-radius:4px;
+            padding:10px;
+            background:white;
+            color:inherit;
+            width:100%;
+            min-width:0
+        }
+        textarea {
+            min-height:80px;
+            resize:vertical
+        }
+        input:focus,select:focus,textarea:focus {
+            outline:2px solid #7a9bad;
+            outline-offset:1px
+        }
+        button,.button {
+            font:inherit;
+            font-size:13px;
+            font-weight:600;
+            border:1px solid #243a47;
+            border-radius:4px;
+            background:#243a47;
+            color:white;
+            padding:9px 14px;
+            cursor:pointer;
+            text-decoration:none;
+            display:inline-block;
+            text-align:center
+        }
+        button:hover,.button:hover {
+            filter:brightness(1.15)
+        }
+        button:disabled {
+            opacity:.45;
+            cursor:not-allowed
+        }
+        .secondary {
+            background:white;
+            color:#243a47;
+            border-color:#aebdc8
+        }
+        .danger {
+            background:#8b3440;
+            border-color:#8b3440
+        }
+        .filters {
+            display:grid;
+            grid-template-columns:2fr 1fr 1fr auto;
+            align-items:end;
+            gap:12px;
+            margin-bottom:20px
+        }
+        .filters label {
+            margin:0
+        }
+        .fields,.two {
+            display:grid;
+            grid-template-columns:repeat(2,minmax(0,1fr));
+            gap:12px
+        }
+        .actions {
+            display:flex;
+            flex-wrap:wrap;
+            gap:8px;
+            align-items:center;
+            margin-top:12px
+        }
+        .actions.end {
+            justify-content:flex-end
+        }
+        .table-actions {
+            display:flex;
+            flex-wrap:wrap;
+            gap:5px
+        }
+        .table-actions button {
+            padding:5px 8px
+        }
+        .pill {
+            display:inline-block;
+            padding:3px 8px;
+            border-radius:20px;
+            background:#e9eef2;
+            color:#34444f;
+            font-size:12px;
+            white-space:nowrap
+        }
+        .pill.good {
+            background:#e0f0e7;
+            color:#24543a
+        }
+        .pill.warn {
+            background:#fff0d9;
+            color:#77511a
+        }
+        .pill.bad {
+            background:#f8e3e5;
+            color:#842f3a
+        }
+        #notice {
+            margin:12px 0;
+            padding:12px;
+            background:#e6f0ea;
+            border:1px solid #c8dfce;
+            border-radius:5px
+        }
+        #notice.error {
+            background:#fae5e7;
+            border-color:#e9c0c6
+        }
+        .barrow {
+            display:grid;
+            grid-template-columns:95px 1fr 35px;
+            gap:8px;
+            align-items:center;
+            margin:12px 0
+        }
+        .track {
+            background:#edf1f3;
+            height:16px;
+            border-radius:3px;
+            overflow:hidden
+        }
+        .bar {
+            background:#526f80;
+            height:100%
+        }
+        footer {
+            color:#65747d;
+            font-size:12px;
+            border-top:1px solid #dbe1e5;
+            padding-top:14px;
+            margin-top:30px
+        }
+        [hidden] {
+            display:none!important
+        }
+        a {
+            color:#264e68
+        }
+        p {
+            overflow-wrap:anywhere
+        }
+        ul {
+            padding-left:22px
+        }
+        @@media(max-width:1000px) {
+            body {
+                grid-template-columns:185px minmax(0,1fr)
+            }
+            main {
+                padding:20px
+            }
+            .two {
+                grid-template-columns:1fr
+            }
+            .metrics.four {
+                grid-template-columns:repeat(2,1fr)
+            }
+        }
+        @@media(max-width:700px) {
+            body {
+                display:block
+            }
+            .sidebar {
+                position:static;
+                height:auto;
+                padding:15px
+            }
+            .sidebar nav {
+                grid-template-columns:repeat(2,1fr)
+            }
+            .logout {
+                margin-top:0
+            }
+            main {
+                padding:16px
+            }
+            .metrics,.metrics.four,.fields,.filters {
+                grid-template-columns:repeat(2,minmax(0,1fr))
+            }
+            .metric strong {
+                font-size:20px
+            }
+            .heading h1 {
+                font-size:24px
+            }
+        }
+        @@media(max-width:410px) {
+            .metrics,.metrics.four,.fields,.filters {
+                grid-template-columns:1fr
+            }
+        }
+    
+        .guest-body { display:block; }
+        .guest-header { background:#e9eef1; border-bottom:1px solid #d6dfe5; padding:20px 32px; display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; }
+        .guest-header p { margin:3px 0 0; font-size:13px; }
+        .guest-main { max-width:1150px; margin:auto; }
+        .guest-header .actions { margin:0; }
+        .wide { grid-column:1/-1; }
+        .three { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
+        .narrow { max-width:620px; margin:0 auto 20px; }
+        .split { display:grid; grid-template-columns:3fr 2fr; gap:16px; }
+        .row-between { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+        .row-between h2 { margin-bottom:8px; border:0; padding:0; }
+        .check { display:flex; flex-direction:row; align-items:center; gap:8px; font-weight:400; }
+        input[type=checkbox],input[type=radio] { width:auto; }
+        .empty { color:#5c6b77; padding:20px 12px; text-align:center; }
+        .empty-box { background:#f8fafb; border:1px dashed #bdcbd5; padding:28px 16px; color:#5c6b77; text-align:center; border-radius:4px; }
+        .steps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:12px 0 22px; }
+        .step { padding:9px 5px; border-bottom:2px solid #d7dfe5; font-size:12px; text-align:center; color:#5c6b77; }
+        .step.current { border-color:#243a47; color:#243a47; font-weight:700; }
+        .timeline { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin:18px 0; }
+        .timeline span { flex:1; min-width:100px; text-align:center; border-top:3px solid #d7dfe5; padding:10px 3px; font-size:12px; color:#5c6b77; }
+        .overlay { position:fixed; inset:0; background:#202a3570; display:flex; align-items:center; justify-content:center; padding:22px; z-index:10; overflow:auto; }
+        .dialog { width:min(100%,760px); max-height:calc(100vh - 44px); overflow:auto; margin:auto; box-shadow:0 12px 36px #202a3533; }
+        .dialog .row-between { border-bottom:1px solid #d7dfe5; margin-bottom:16px; }
+        .dialog .row-between h2 { font-size:21px; }
+        .close { font-size:22px; text-decoration:none; padding:3px 8px; }
+        .summary { margin:0 0 16px; }
+        .summary div { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid #e1e7eb; }
+        .summary dt { color:#5c6b77; }
+        .summary dd { margin:0; font-weight:600; }
+        .option { display:block; border:1px solid #d7dfe5; border-radius:4px; padding:12px; margin-bottom:10px; }
+        .preview-links { font-size:12px; margin-top:15px; color:#5c6b77; }
+        .preview-links summary { cursor:pointer; }
+        .preview-links a { display:inline-block; margin:5px 12px 0 0; }
+        .signature { width:100%; height:100px; background:#f8fafb; border:1px dashed #bdcbd5; border-radius:4px; touch-action:none; }
+        .rating select { max-width:160px; }
+        .full { width:100%; }
+        @@media(max-width:900px) { .three,.split { grid-template-columns:1fr; } }
+        @@media(max-width:700px) { .guest-header { padding:16px; } .overlay { padding:10px; } .dialog { max-height:calc(100vh - 20px); } }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <a class="brand" asp-page="/Client/Index">Wasaeq Express</a>
+        <span class="role">Client</span>
+        <nav aria-label="Client navigation">
+            <a asp-page="/Client/Index">Dashboard</a>
+            <a asp-page="/Client/RequestDocument">Request a Document</a>
+            <a asp-page="/Client/MyRequests">My Requests</a>
+            <a asp-page="/Client/Tracking">Track Application</a>
+            <a asp-page="/Client/MyDocuments">My Documents</a>
+            <a asp-page="/Client/LegalAuthorization">Legal Authorization</a>
+            <a asp-page="/Client/Payments" class="active" aria-current="page">Payments &amp; Receipts</a>
+            <a asp-page="/Client/Support">Reviews &amp; Support</a>
+            <a asp-page="/Client/Profile">Profile &amp; Settings</a>
+        </nav>
+        <a class="logout" asp-page="/Guest/Login">Exit demo / Log out</a>
+    </aside>
+    <main>
+        <div class="demo">Phase 1 GUI · Database not connected</div>
+        <header class="heading">
+            <h1>@ViewData["Title"]</h1>
+            <p>Review payment history and download receipts when available.</p>
+        </header>
+        @if (!string.IsNullOrEmpty(Model.Notice))
+        {
+            <div id="notice" class="error" role="status">@Model.Notice</div>
+        }
+        <div class="metrics">
+            <div class="metric"><span>Total Paid</span><strong>@(Model.TotalPaid.ToString("0.00")) EGP</strong></div>
+            <div class="metric"><span>Refunds</span><strong>@(Model.Refunds.ToString("0.00")) EGP</strong></div>
+            <div class="metric"><span>Last Payment</span><strong>@Model.LastPayment</strong></div>
+        </div><form method="get" class="filters">
+            <label>Search by Payment / Request ID
+                <input asp-for="Search" type="text" />
+            </label><label>Status
+                <select asp-for="Status">
+                    <option value="">All statuses</option>
+                    <option value="Paid">Paid</option>
+                    <option value="Refunded">Refunded</option>
+                    <option value="Failed">Failed</option>
+                </select>
+            </label><label>Method
+                <select asp-for="Method">
+                    <option value="">All methods</option>
+                    <option value="Credit / Debit Card">Credit / Debit Card</option>
+                    <option value="Local Debit Card">Local Debit Card</option>
+                    <option value="Digital Wallet">Digital Wallet</option>
+                </select>
+            </label><button type="submit">Filter</button>
+            <div class="wide actions end"><button type="submit" name="handler" value="Export" class="secondary">Export CSV</button></div>
+        </form><section class="panel ">
+            <h2>Payment history</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Payment ID</th>
+                            <th scope="col">Request ID</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Method</th>
+                            <th scope="col">Amount</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Receipt</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="7" class="empty">No records available.</td></tr>
+                    </tbody>
+                </table>
+            </div><p class="muted">Receipts will be generated after successful payments. No payment has been processed.</p>
+        </section>
+        <footer>Wasaeq Express · Team 18 · Fall 2026</footer>
+    </main>
+</body>
+</html>
