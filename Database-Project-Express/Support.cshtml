@@ -1,0 +1,201 @@
+@page
+@model Wasaeq_Express_GUI.Pages.Client.SupportModel
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@{
+    Layout = null;
+    ViewData["Title"] = "Reviews & Support";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] | Wasaeq Express</title>
+    <style>
+        * { box-sizing:border-box }
+        body { margin:0; font:15px/1.5 system-ui,Segoe UI,Arial,sans-serif; color:#202a35; background:#f4f6f8; display:grid; grid-template-columns:230px minmax(0,1fr); min-height:100vh }
+        .sidebar { background:#e9eef1; display:flex; flex-direction:column; gap:16px; padding:26px 16px; position:sticky; top:0; height:100vh; border-right:1px solid #d6dfe5 }
+        .brand { font-weight:800; font-size:21px; color:#192e3c; text-decoration:none }
+        .role { align-self:flex-start; border:1px solid #c9d3da; border-radius:20px; padding:3px 12px; font-size:12px }
+        .sidebar nav { display:grid; gap:7px }
+        .sidebar nav a,.logout { padding:12px; color:#34444f; text-decoration:none; border-radius:5px }
+        .sidebar nav a:hover,.sidebar nav a.active { background:#fff; box-shadow:0 0 0 1px #d1d9df; color:#132d3d; font-weight:600 }
+        .logout { margin-top:auto; border-top:1px solid #cbd5dc }
+        main { padding:26px 32px; min-width:0; max-width:1500px; width:100% }
+        .heading { margin:16px 0 26px }
+        .heading h1 { font-size:28px; line-height:1.2; margin:0 0 7px }
+        .heading p,.muted { color:#5c6b77; margin:0 0 12px }
+        .demo { font-size:12px; color:#64727e; border-bottom:1px solid #dbe1e5; padding-bottom:10px }
+        .panel { background:white; border:1px solid #d7dfe5; border-radius:6px; padding:20px; box-shadow:0 2px 5px #23374708; margin-bottom:20px }
+        .panel h2 { font-size:18px; margin:0 0 16px; padding-bottom:10px; border-bottom:1px solid #e1e7eb }
+        .two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+        .table-wrap { overflow-x:auto }
+        table { width:100%; border-collapse:collapse; font-size:14px; margin-bottom:12px }
+        th,td { text-align:left; padding:12px 9px; border-bottom:1px solid #dce3e8; vertical-align:middle }
+        th { background:#e9eef2; color:#34444f; font-size:12px }
+        tbody tr:nth-child(even) { background:#f8fafb }
+        label { display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:600; margin-bottom:12px }
+        input,select,textarea { font:inherit; font-weight:400; border:1px solid #bdcbd5; border-radius:4px; padding:10px; background:white; color:inherit; width:100%; min-width:0 }
+        textarea { min-height:80px; resize:vertical }
+        button,.button { font:inherit; font-size:13px; font-weight:600; border:1px solid #243a47; border-radius:4px; background:#243a47; color:white; padding:9px 14px; cursor:pointer; text-decoration:none; display:inline-block; text-align:center }
+        .secondary { background:white; color:#243a47; border-color:#aebdc8 }
+        .actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:12px; margin-bottom:14px }
+        .actions.end { justify-content:flex-end }
+        .pill { display:inline-block; padding:3px 8px; border-radius:20px; background:#e9eef2; color:#34444f; font-size:12px; white-space:nowrap }
+        #notice { margin:12px 0; padding:12px; background:#e6f0ea; border:1px solid #c8dfce; border-radius:5px }
+        #notice.error { background:#fae5e7; border-color:#e9c0c6 }
+        .empty-box { background:#f8fafb; border:1px dashed #bdcbd5; padding:28px 16px; color:#5c6b77; text-align:center; border-radius:4px; }
+        .rating select { max-width:180px; }
+        footer { color:#65747d; font-size:12px; border-top:1px solid #dbe1e5; padding-top:14px; margin-top:30px }
+        @@media(max-width:900px) { .two { grid-template-columns:1fr; } }
+        @@media(max-width:700px) { body { display:block } .sidebar { position:static; height:auto; padding:15px } }
+    </style>
+</head>
+<body>
+    <aside class="sidebar">
+        <a class="brand" asp-page="/Client/Index">Wasaeq Express</a>
+        <span class="role">Client</span>
+        <nav aria-label="Client navigation">
+            <a asp-page="/Client/Index">Dashboard</a>
+            <a asp-page="/Client/RequestDocument">Request a Document</a>
+            <a asp-page="/Client/MyRequests">My Requests</a>
+            <a asp-page="/Client/Tracking">Track Application</a>
+            <a asp-page="/Client/MyDocuments">My Documents</a>
+            <a asp-page="/Client/LegalAuthorization">Legal Authorization</a>
+            <a asp-page="/Client/Payments">Payments & Receipts</a>
+            <a asp-page="/Client/Support" class="active" aria-current="page">Reviews & Support</a>
+            <a asp-page="/Client/Profile">Profile & Settings</a>
+        </nav>
+        <a class="logout" asp-page="/Guest/Login">Exit demo / Log out</a>
+    </aside>
+    <main>
+        <div class="demo">Connected to WasaeqExpress · Client #@Model.ClientId</div>
+        <header class="heading">
+            <h1>@ViewData["Title"]</h1>
+            <p>Rate completed deliveries and contact support.</p>
+        </header>
+        @if (!string.IsNullOrEmpty(Model.Notice))
+        {
+            <div id="notice" class="@(Model.NoticeIsError ? "error" : "")" role="status">@Model.Notice</div>
+        }
+        <div class="two">
+            <section class="panel">
+                <h2>Rate Your Delivery</h2>
+                @if (Model.EligibleRequests.Count == 0)
+                {
+                    <div class="empty-box">No completed deliveries awaiting review.</div>
+                    <div class="actions end">
+                        <a class="button secondary" asp-page="/Client/NewTicket" asp-route-clientId="@Model.ClientId">Report a problem</a>
+                        <a class="button secondary" asp-page="/Client/Index">Skip</a>
+                    </div>
+                }
+                else
+                {
+                    <form method="post" asp-page-handler="Review" asp-route-clientId="@Model.ClientId">
+                        <label>Delivered request
+                            <select asp-for="SelectedRequestNo">
+                                @foreach (var req in Model.EligibleRequests)
+                                {
+                                    <option value="@req.RequestNo">Request #@req.RequestNo (@req.Status)</option>
+                                }
+                            </select>
+                        </label>
+                        <div class="rating">
+                            <label>Overall rating
+                                <select asp-for="OverallRating">
+                                    <option value="0">Select rating</option>
+                                    <option value="1">1</option>
+                                    <option value="2">2</option>
+                                    <option value="3">3</option>
+                                    <option value="4">4</option>
+                                    <option value="5">5</option>
+                                </select>
+                            </label>
+                            <label>Agency processing
+                                <select asp-for="AgencyRating">
+                                    <option value="">Select rating</option>
+                                    <option value="1">1</option>
+                                    <option value="2">2</option>
+                                    <option value="3">3</option>
+                                    <option value="4">4</option>
+                                    <option value="5">5</option>
+                                </select>
+                            </label>
+                            <label>Courier delivery
+                                <select asp-for="CourierRating">
+                                    <option value="">Select rating</option>
+                                    <option value="1">1</option>
+                                    <option value="2">2</option>
+                                    <option value="3">3</option>
+                                    <option value="4">4</option>
+                                    <option value="5">5</option>
+                                </select>
+                            </label>
+                            <label>Platform ease of use
+                                <select asp-for="EaseRating">
+                                    <option value="">Select rating</option>
+                                    <option value="1">1</option>
+                                    <option value="2">2</option>
+                                    <option value="3">3</option>
+                                    <option value="4">4</option>
+                                    <option value="5">5</option>
+                                </select>
+                            </label>
+                        </div>
+                        <label>Comments
+                            <textarea asp-for="Comments"></textarea>
+                        </label>
+                        <div class="actions end">
+                            <a class="button secondary" asp-page="/Client/NewTicket" asp-route-clientId="@Model.ClientId">Report a problem</a>
+                            <button type="submit">Submit Review</button>
+                            <a class="button secondary" asp-page="/Client/Index">Skip</a>
+                        </div>
+                    </form>
+                }
+            </section>
+            <section class="panel">
+                <h2>Support Tickets</h2>
+                <div class="actions end">
+                    <a class="button" asp-page="/Client/NewTicket" asp-route-clientId="@Model.ClientId">+ New Ticket</a>
+                    <a class="button secondary" asp-page="/Client/Support" asp-route-clientId="@Model.ClientId" asp-route-status="Open">Open</a>
+                    <a class="button secondary" asp-page="/Client/Support" asp-route-clientId="@Model.ClientId" asp-route-status="Closed">Closed</a>
+                </div>
+                @if (Model.Tickets.Count == 0)
+                {
+                    <div class="empty-box">No support tickets available for filter: @Model.Status.</div>
+                }
+                else
+                {
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Ticket</th>
+                                    <th scope="col">Subject</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var t in Model.Tickets)
+                                {
+                                    <tr>
+                                        <td>#@t.TicketId</td>
+                                        <td>@t.Subject</td>
+                                        <td><span class="pill">@t.Status</span></td>
+                                        <td>
+                                            <a class="button secondary" asp-page="/Client/TicketThread" asp-route-ticketId="@t.TicketId">Open</a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        </div>
+        <p class="muted">Selected ticket filter: @(Model.Status ?? "Open")</p>
+        <footer>Wasaeq Express · Team 18 · Fall 2026</footer>
+    </main>
+</body>
+</html>
