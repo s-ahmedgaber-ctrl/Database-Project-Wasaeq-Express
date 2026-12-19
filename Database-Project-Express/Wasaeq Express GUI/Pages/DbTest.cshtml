@@ -1,0 +1,40 @@
+@page
+@model Wasaeq_Express_GUI.Pages.DbTestModel
+@{
+    ViewData["Title"] = "Database connection test";
+}
+
+<h1>Database connection test</h1>
+
+@if (Model.Connected)
+{
+    <p style="color:green"><strong>Connected</strong> to database <strong>@Model.DatabaseName</strong> on server <strong>@Model.ServerName</strong>.</p>
+
+    @if (Model.Tables == null || Model.Tables.Rows.Count == 0)
+    {
+        <p>The database exists but has no tables in the <code>Wasaeq</code> schema. Run <code>01_create_database.sql</code> and <code>02_sample_data.sql</code>.</p>
+    }
+    else
+    {
+        <table class="table table-sm" style="max-width:420px">
+            <thead><tr><th>Table</th><th>Rows</th></tr></thead>
+            <tbody>
+                @foreach (System.Data.DataRow row in Model.Tables.Rows)
+                {
+                    <tr><td>@row["TableName"]</td><td>@row["RowCount"]</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+else
+{
+    <p style="color:red"><strong>Not connected.</strong></p>
+    <pre>@Model.ErrorMessage</pre>
+    <p>Check the <code>WasaeqDb</code> connection string in <code>appsettings.json</code>:</p>
+    <ul>
+        <li><code>Server=</code> must be the same server name you use in SQL Server Management Studio
+            (for example <code>localhost</code>, <code>.</code> or <code>localhost\SQLEXPRESS</code>; in JSON write the backslash twice: <code>localhost\\SQLEXPRESS</code>).</li>
+        <li>The database <code>WasaeqExpress</code> must exist: run <code>01_create_database.sql</code> first.</li>
+    </ul>
+}

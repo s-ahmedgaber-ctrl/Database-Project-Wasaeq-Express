@@ -1,5 +1,7 @@
 @page
 @model Wasaeq_Express_GUI.Pages.Client.RequestDocumentModel
+@using System.Data
+@using Wasaeq_Express_GUI.Data
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     Layout = null;
@@ -406,6 +408,7 @@
         .full { width:100%; }
         @@media(max-width:900px) { .three,.split { grid-template-columns:1fr; } }
         @@media(max-width:700px) { .guest-header { padding:16px; } .overlay { padding:10px; } .dialog { max-height:calc(100vh - 20px); } }
+        .backdrop { position:fixed; inset:0; width:100%; height:100%; border:0; z-index:5; background:#f4f6f8; }
     </style>
 </head>
 <body>
@@ -426,70 +429,49 @@
         <a class="logout" asp-page="/Guest/Login">Exit demo / Log out</a>
     </aside>
     <main>
-        <div class="demo">Phase 1 GUI · Database not connected</div>
-        <div inert>
-            <header class="heading">
-                <h1>Dashboard</h1>
-                <p>Phase 1 interface preview.</p>
-            </header>
-            <section class="panel ">
-                <h2>Welcome to Wasaeq Express</h2>
-                <p class="muted">Manage and track your official document requests.</p><div class="actions end">
-                    <a class="button" asp-page="/Client/RequestDocument">Request New Document</a>
-                    <a class="button secondary" asp-page="/Client/Tracking">Track a Request</a>
-                </div>
-            </section><div class="metrics four">
-                <div class="metric"><span>Pending requests</span><strong>0</strong></div>
-                <div class="metric"><span>Processing requests</span><strong>0</strong></div>
-                <div class="metric"><span>Completed requests</span><strong>0</strong></div>
-                <div class="metric"><span>Next delivery</span><strong>—</strong></div>
-            </div><section class="panel ">
-                <h2>Request progress</h2>
-                <div class="timeline"><span>Submitted</span><span>Verified</span><span>Agency processing</span><span>Courier delivery</span></div><div class="empty-box">No active request to track.</div>
-            </section><section class="panel ">
-                <h2>Recent Requests</h2>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th scope="col">Request ID</th>
-                                <th scope="col">Document type</th>
-                                <th scope="col">Government agency</th>
-                                <th scope="col">Submission date</th>
-                                <th scope="col">Status</th>
-                                <th scope="col">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr><td colspan="6" class="empty">No records available.</td></tr>
-                        </tbody>
-                    </table>
-                </div><div class="actions end">
-                    <a class="button secondary" asp-page="/Client/MyRequests">View all requests</a>
-                </div>
-            </section>
-        </div>
+        <div class="demo">Phase 2 · Connected to database · Test client #@Wasaeq_Express_GUI.Data.TestUser.ClientId</div>
+        <iframe class="backdrop" src="@Model.ReturnUrl" inert tabindex="-1" aria-hidden="true" title="Previous page"></iframe>
         <div class="overlay" role="dialog" aria-modal="true" aria-label="New Document Request">
             <section class="panel dialog">
-                <div class="row-between"><h2>@ViewData["Title"]</h2><a class="close" asp-page="/Client/Index" aria-label="Close">×</a></div>
+                <div class="row-between"><h2>@ViewData["Title"]</h2><a class="close" href="@Model.ReturnUrl" aria-label="Close">×</a></div>
                 <p class="muted">Step 1 — Select document and government agency.</p>
                 @if (!string.IsNullOrEmpty(Model.Notice))
                 {
                     <div id="notice" class="error" role="status">@Model.Notice</div>
                 }
-                <div class="steps"><span class="step current">1 Document</span><span class="step">2 Applicant</span><span class="step">3 Attachments</span><span class="step">4 Delivery &amp; Pay</span></div><label>Government agency
-                    <select id="Agency">
-                        <option value="">Select government agency</option>
-                    </select>
-                </label><label>Document type
-                    <select id="Document">
-                        <option value="">Select document type</option>
-                    </select>
-                </label><p class="muted">Database not connected. No records have been loaded.</p><p class="muted">No catalog is loaded. Use the preview link to inspect the next screen.</p><div class="actions end">
-                    <button type="submit" disabled>Next</button>
-                    <a class="button secondary" asp-page="/Client/Index">Cancel</a>
-                    <a class="button" asp-page="/Client/Applicant">Next screen (preview)</a>
-                </div>
+                <div class="steps"><span class="step current">1 Document</span><span class="step">2 Applicant</span><span class="step">3 Attachments</span><span class="step">4 Delivery &amp; Pay</span></div>
+                <form method="get">
+                    <label>Government agency
+                        <select name="AgencyId" onchange="this.form.submit()">
+                            <option value="">Select government agency</option>
+                            @foreach (DataRow a in Model.Agencies.Rows)
+                            {
+                                var id = Convert.ToInt32(a["agency_id"]);
+                                <option value="@id" selected="@(id == Model.AgencyId)">@a["agency_name"] — @a["address"]</option>
+                            }
+                        </select>
+                    </label>
+                    <noscript><button type="submit" class="secondary">Show documents</button></noscript>
+                </form>
+                <form method="post">
+                    <input type="hidden" name="AgencyId" value="@Model.AgencyId" />
+                    <label>Document type
+                        <select name="DocTypeId" disabled="@(Model.AgencyId == null)">
+                            <option value="">@(Model.AgencyId == null ? "Choose an agency first" : "Select document type")</option>
+                            @foreach (DataRow d in Model.Documents.Rows)
+                            {
+                                var id = Convert.ToInt32(d["doc_type_id"]);
+                                <option value="@id" selected="@(id == Model.DocTypeId)">@d["name"] — @Convert.ToDecimal(d["base_fee"]).ToString("0.00") EGP</option>
+                            }
+                        </select>
+                    </label>
+                    <p class="muted">Only documents issued by the selected agency are listed. Delivery fees are added in step 4.</p>
+                    <div class="actions end">
+                        <a class="button secondary" asp-page="/Client/RequestDocument" asp-route-restart="true">Start over</a>
+                        <a class="button secondary" href="@Model.ReturnUrl">Cancel</a>
+                        <button type="submit" disabled="@(Model.AgencyId == null)">Next</button>
+                    </div>
+                </form>
             </section>
         </div>
         <footer>Wasaeq Express · Team 18 · Fall 2026</footer>

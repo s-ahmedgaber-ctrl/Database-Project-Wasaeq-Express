@@ -1,5 +1,7 @@
 @page
 @model Wasaeq_Express_GUI.Pages.Client.CheckoutModel
+@using System.Data
+@using Wasaeq_Express_GUI.Data
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     Layout = null;
@@ -406,6 +408,7 @@
         .full { width:100%; }
         @@media(max-width:900px) { .three,.split { grid-template-columns:1fr; } }
         @@media(max-width:700px) { .guest-header { padding:16px; } .overlay { padding:10px; } .dialog { max-height:calc(100vh - 20px); } }
+        .backdrop { position:fixed; inset:0; width:100%; height:100%; border:0; z-index:5; background:#f4f6f8; }
     </style>
 </head>
 <body>
@@ -426,71 +429,50 @@
         <a class="logout" asp-page="/Guest/Login">Exit demo / Log out</a>
     </aside>
     <main>
-        <div class="demo">Phase 1 GUI · Database not connected</div>
-        <div inert>
-            <header class="heading">
-                <h1>Dashboard</h1>
-                <p>Phase 1 interface preview.</p>
-            </header>
-            <section class="panel ">
-                <h2>Welcome to Wasaeq Express</h2>
-                <p class="muted">Manage and track your official document requests.</p><div class="actions end">
-                    <a class="button" asp-page="/Client/RequestDocument">Request New Document</a>
-                    <a class="button secondary" asp-page="/Client/Tracking">Track a Request</a>
-                </div>
-            </section><div class="metrics four">
-                <div class="metric"><span>Pending requests</span><strong>0</strong></div>
-                <div class="metric"><span>Processing requests</span><strong>0</strong></div>
-                <div class="metric"><span>Completed requests</span><strong>0</strong></div>
-                <div class="metric"><span>Next delivery</span><strong>—</strong></div>
-            </div><section class="panel ">
-                <h2>Request progress</h2>
-                <div class="timeline"><span>Submitted</span><span>Verified</span><span>Agency processing</span><span>Courier delivery</span></div><div class="empty-box">No active request to track.</div>
-            </section><section class="panel ">
-                <h2>Recent Requests</h2>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th scope="col">Request ID</th>
-                                <th scope="col">Document type</th>
-                                <th scope="col">Government agency</th>
-                                <th scope="col">Submission date</th>
-                                <th scope="col">Status</th>
-                                <th scope="col">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr><td colspan="6" class="empty">No records available.</td></tr>
-                        </tbody>
-                    </table>
-                </div><div class="actions end">
-                    <a class="button secondary" asp-page="/Client/MyRequests">View all requests</a>
-                </div>
-            </section>
-        </div>
+        <div class="demo">Phase 2 · Connected to database · Test client #@Wasaeq_Express_GUI.Data.TestUser.ClientId</div>
+        <iframe class="backdrop" src="@Model.ReturnUrl" inert tabindex="-1" aria-hidden="true" title="Previous page"></iframe>
         <div class="overlay" role="dialog" aria-modal="true" aria-label="New Document Request">
             <section class="panel dialog">
-                <div class="row-between"><h2>@ViewData["Title"]</h2><a class="close" asp-page="/Client/Index" aria-label="Close">×</a></div>
+                <div class="row-between"><h2>@ViewData["Title"]</h2><a class="close" href="@Model.ReturnUrl" aria-label="Close">×</a></div>
                 <p class="muted">Step 4 — Delivery and checkout.</p>
                 @if (!string.IsNullOrEmpty(Model.Notice))
                 {
                     <div id="notice" class="error" role="status">@Model.Notice</div>
                 }
-                <div class="steps"><span class="step">1 Document</span><span class="step">2 Applicant</span><span class="step">3 Attachments</span><span class="step current">4 Delivery &amp; Pay</span></div><label>Delivery service level
-                    <select id="Speed">
-                        <option value="">No speed tiers loaded</option>
-                    </select>
-                </label><dl class="summary">
-                    <div><dt>Government fee</dt><dd>—</dd></div>
-                    <div><dt>Service fee</dt><dd>—</dd></div>
-                    <div><dt>Delivery fee</dt><dd>—</dd></div>
-                    <div><dt>Total amount payable</dt><dd>—</dd></div>
-                </dl><div class="actions end">
-                    <a class="button secondary" asp-page="/Client/Attachments">Back</a>
-                    <button type="submit" disabled>Submit &amp; Pay Request</button>
-                    <a class="button" asp-page="/Client/Payment">Payment screen (preview)</a>
-                </div>
+                <div class="steps"><span class="step">1 Document</span><span class="step">2 Applicant</span><span class="step">3 Attachments</span><span class="step current">4 Delivery &amp; Pay</span></div>
+                <dl class="summary">
+                    <div><dt>Document</dt><dd>@Model.DocumentName</dd></div>
+                    <div><dt>Government agency</dt><dd>@Model.AgencyName</dd></div>
+                    <div><dt>Delivery address</dt><dd>@Model.Address</dd></div>
+                    <div><dt>Attachments</dt><dd>@Model.FileCount file(s)</dd></div>
+                </dl>
+                <form method="get">
+                    <label>Delivery service level
+                        <select name="TierId" onchange="this.form.submit()">
+                            @foreach (DataRow t in Model.Tiers.Rows)
+                            {
+                                var id = Convert.ToInt32(t["tier_id"]);
+                                <option value="@id" selected="@(id == Model.TierId)">@t["tier_name"] — within @t["max_hours"] hours — +@Convert.ToDecimal(t["extra_fee"]).ToString("0.00") EGP</option>
+                            }
+                        </select>
+                    </label>
+                    <noscript><button type="submit" class="secondary">Update total</button></noscript>
+                </form>
+                <dl class="summary">
+                    <div><dt>Document fee</dt><dd>@Model.BaseFee.ToString("0.00") EGP</dd></div>
+                    <div><dt>Delivery fee</dt><dd>@Model.ExtraFee.ToString("0.00") EGP</dd></div>
+                    <div><dt>Total amount payable</dt><dd>@Model.Total.ToString("0.00") EGP</dd></div>
+                </dl>
+                <form method="post">
+                    <input type="hidden" name="TierId" value="@Model.TierId" />
+                    <div class="actions end">
+                        <a class="button secondary" asp-page="/Client/Attachments">Back</a>
+                        <button type="submit" asp-page-handler="Pay">Submit &amp; Pay Request</button>
+                    </div>
+                    <p class="muted" style="margin-top:16px">Testing only (until the payment page is connected):
+                        <button type="submit" class="secondary" asp-page-handler="TestSave">Save request without payment</button>
+                    </p>
+                </form>
             </section>
         </div>
         <footer>Wasaeq Express · Team 18 · Fall 2026</footer>

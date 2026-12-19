@@ -1,5 +1,6 @@
 @page
 @model Wasaeq_Express_GUI.Pages.Client.IndexModel
+@using Wasaeq_Express_GUI.Data
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     Layout = null;
@@ -426,7 +427,7 @@
         <a class="logout" asp-page="/Guest/Login">Exit demo / Log out</a>
     </aside>
     <main>
-        <div class="demo">Phase 1 GUI · Database not connected</div>
+        <div class="demo">Phase 2 · Connected to database · Test client #@Model.ClientId (until login is merged)</div>
         <header class="heading">
             <h1>@ViewData["Title"]</h1>
             <p>Manage your document requests and track deliveries.</p>
@@ -435,20 +436,53 @@
         {
             <div id="notice" class="error" role="status">@Model.Notice</div>
         }
+        @if (TempData["Message"] is string created)
+        {
+            <div id="notice" role="status">@created</div>
+        }
         <section class="panel ">
-            <h2>Welcome to Wasaeq Express</h2>
+            <h2>Welcome@(string.IsNullOrEmpty(Model.ClientName) ? "" : ", " + Model.ClientName)</h2>
             <p class="muted">Manage and track your official document requests.</p><div class="actions end">
-                <a class="button" asp-page="/Client/RequestDocument">Request New Document</a>
-                <a class="button secondary" asp-page="/Client/Tracking">Track a Request</a>
+                <a class="button" asp-page="/Client/RequestDocument" asp-route-returnUrl="@ReturnTo.Here(HttpContext.Request)">Request New Document</a>
+                <a class="button secondary" asp-page="/Client/Tracking" asp-route-returnUrl="@ReturnTo.Here(HttpContext.Request)">Track a Request</a>
             </div>
         </section><div class="metrics four">
-            <div class="metric"><span>Pending requests</span><strong>0</strong></div>
-            <div class="metric"><span>Processing requests</span><strong>0</strong></div>
-            <div class="metric"><span>Completed requests</span><strong>0</strong></div>
-            <div class="metric"><span>Next delivery</span><strong>—</strong></div>
+            <a class="metric" asp-page="/Client/MyRequests" asp-route-Status="Submitted"><span>Pending requests</span><strong>@Model.PendingCount</strong></a>
+            <a class="metric" asp-page="/Client/MyRequests"><span>Processing requests</span><strong>@Model.ProcessingCount</strong></a>
+            <a class="metric" asp-page="/Client/MyRequests" asp-route-Status="Delivered"><span>Completed requests</span><strong>@Model.CompletedCount</strong></a>
+            <div class="metric"><span>Next delivery</span><strong style="font-size:18px">@Model.NextDelivery</strong><span>@Model.NextDeliveryNote</span></div>
         </div><section class="panel ">
             <h2>Request progress</h2>
-            <div class="timeline"><span>Submitted</span><span>Verified</span><span>Agency processing</span><span>Courier delivery</span></div><div class="empty-box">No active request to track.</div>
+            @if (Model.ActiveRequest == null)
+            {
+                <div class="empty-box">No active request to track.</div>
+            }
+            else
+            {
+                var current = Array.IndexOf(Wasaeq_Express_GUI.Pages.Client.IndexModel.Stages, Model.ActiveRequest.Status);
+                <p class="muted"><strong>@Model.ActiveRequest.Code</strong> · @Model.ActiveRequest.DocumentName · @Model.ActiveRequest.AgencyName</p>
+                <div class="timeline">
+                    @for (int i = 0; i < Wasaeq_Express_GUI.Pages.Client.IndexModel.Stages.Length; i++)
+                    {
+                        var stage = Wasaeq_Express_GUI.Pages.Client.IndexModel.Stages[i];
+                        if (i < current)
+                        {
+                            <span style="border-color:#526f80;color:#34444f">&#10003; @stage</span>
+                        }
+                        else if (i == current)
+                        {
+                            <span style="border-color:#243a47;color:#243a47;font-weight:700">@stage</span>
+                        }
+                        else
+                        {
+                            <span>@stage</span>
+                        }
+                    }
+                </div>
+                <div class="actions end">
+                    <a class="button secondary" asp-page="/Client/Tracking" asp-route-no="@Model.ActiveRequest.RequestNo" asp-route-returnUrl="@ReturnTo.Here(HttpContext.Request)">Open tracking</a>
+                </div>
+            }
         </section><section class="panel ">
             <h2>Recent Requests</h2>
             <div class="table-wrap">
@@ -464,7 +498,21 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr><td colspan="6" class="empty">No records available.</td></tr>
+                        @if (Model.RecentRequests.Count == 0)
+                        {
+                            <tr><td colspan="6" class="empty">No records available.</td></tr>
+                        }
+                        @foreach (var r in Model.RecentRequests)
+                        {
+                            <tr>
+                                <td>@r.Code</td>
+                                <td>@r.DocumentName</td>
+                                <td>@r.AgencyName</td>
+                                <td>@r.CreatedAt.ToString("dd MMM yyyy")</td>
+                                <td><span class="@Wasaeq_Express_GUI.Pages.Client.IndexModel.PillClass(r.Status)">@r.Status</span></td>
+                                <td><a class="button secondary" style="padding:5px 8px" asp-page="/Client/Tracking" asp-route-no="@r.RequestNo" asp-route-returnUrl="@ReturnTo.Here(HttpContext.Request)">Track</a></td>
+                            </tr>
+                        }
                     </tbody>
                 </table>
             </div><div class="actions end">

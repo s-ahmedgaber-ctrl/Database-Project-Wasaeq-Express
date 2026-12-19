@@ -1,5 +1,6 @@
 @page
 @model Wasaeq_Express_GUI.Pages.Client.CancelRequestModel
+@using Wasaeq_Express_GUI.Data
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     Layout = null;
@@ -406,6 +407,7 @@
         .full { width:100%; }
         @@media(max-width:900px) { .three,.split { grid-template-columns:1fr; } }
         @@media(max-width:700px) { .guest-header { padding:16px; } .overlay { padding:10px; } .dialog { max-height:calc(100vh - 20px); } }
+        .backdrop { position:fixed; inset:0; width:100%; height:100%; border:0; z-index:5; background:#f4f6f8; }
     </style>
 </head>
 <body>
@@ -426,66 +428,55 @@
         <a class="logout" asp-page="/Guest/Login">Exit demo / Log out</a>
     </aside>
     <main>
-        <div class="demo">Phase 1 GUI · Database not connected</div>
-        <div inert>
-            <header class="heading">
-                <h1>My Requests</h1>
-                <p>Phase 1 interface preview.</p>
-            </header>
-            <section class="panel ">
-                <h2>My Requests</h2>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th scope="col">Request ID</th>
-                                <th scope="col">Document type</th>
-                                <th scope="col">Government agency</th>
-                                <th scope="col">Submitted</th>
-                                <th scope="col">Status</th>
-                                <th scope="col">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr><td colspan="6" class="empty">No records available.</td></tr>
-                        </tbody>
-                    </table>
-                </div><p class="muted">Edit and cancel are available only until courier dispatch.</p><div class="actions end">
-                    <button type="button" disabled>Previous</button>
-                    <span class="muted">0 records</span>
-                    <button type="button" disabled>Next</button>
-                    <a class="button" asp-page="/Client/RequestDocument">Request New Document</a>
-                </div>
-            </section>
-        </div>
+        <div class="demo">Phase 2 · Connected to database · Test client #@TestUser.ClientId</div>
+        <iframe class="backdrop" src="@Model.ReturnUrl" inert tabindex="-1" aria-hidden="true" title="Previous page"></iframe>
         <div class="overlay" role="dialog" aria-modal="true" aria-label="Cancel Request">
             <section class="panel dialog">
-                <div class="row-between"><h2>@ViewData["Title"]</h2><a class="close" asp-page="/Client/MyRequests" aria-label="Close">×</a></div>
+                <div class="row-between"><h2>@ViewData["Title"]</h2><a class="close" href="@Model.ReturnUrl" aria-label="Close">×</a></div>
                 <p class="muted">Confirmation required before cancellation.</p>
                 @if (!string.IsNullOrEmpty(Model.Notice))
                 {
                     <div id="notice" class="error" role="status">@Model.Notice</div>
                 }
-                <div class="empty-box">No request selected. Nothing can be cancelled.</div><dl class="summary">
-                    <div><dt>Request ID</dt><dd>—</dd></div>
-                    <div><dt>Document type</dt><dd>—</dd></div>
-                    <div><dt>Current status</dt><dd>—</dd></div>
-                </dl><form method="post">
-                    <label>Reason for cancellation
-                        <select id="Reason">
-                            <option value="">Select</option>
-                            <option value="Changed plans">Changed plans</option>
-                            <option value="Incorrect request">Incorrect request</option>
-                            <option value="Other">Other</option>
-                        </select>
-                    </label><section class="panel ">
-                        <h2>Refund information</h2>
-                        <p class="muted">Refund destination and amount are unavailable. Agency fees may be non-refundable.</p>
-                    </section><label class="check"><input id="Acknowledge" type="checkbox" /> I understand some agency fees may be non-refundable.</label><div class="actions end">
-                        <a class="button secondary" asp-page="/Client/MyRequests">Keep Request</a>
-                        <button type="submit" disabled>Confirm Cancellation</button>
-                    </div>
-                </form>
+                @if (Model.Found)
+                {
+                    <dl class="summary">
+                        <div><dt>Request ID</dt><dd>@Model.Code</dd></div>
+                        <div><dt>Document type</dt><dd>@Model.DocumentName</dd></div>
+                        <div><dt>Current status</dt><dd><span class="@ClientRequests.PillClass(Model.Status)">@Model.Status</span></dd></div>
+                    </dl>
+                    <form method="post">
+                        <input type="hidden" name="No" value="@Model.No" />
+                        <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+                        <fieldset disabled="@(!Model.CanChange)" style="border:0;padding:0;margin:0">
+                            <label>Reason for cancellation
+                                <select name="Reason" required>
+                                    <option value="">Select</option>
+                                    @foreach (var reason in Wasaeq_Express_GUI.Pages.Client.CancelRequestModel.Reasons)
+                                    {
+                                        <option value="@reason" selected="@(reason == Model.Reason)">@reason</option>
+                                    }
+                                </select>
+                            </label>
+                            <section class="panel ">
+                                <h2>Refund information</h2>
+                                <dl class="summary">
+                                    <div><dt>Amount paid</dt><dd>@Model.AmountPaid.ToString("0.00") EGP</dd></div>
+                                </dl>
+                                <p class="muted">The refund is processed under Payments &amp; Receipts. Agency fees may be non-refundable.</p>
+                            </section>
+                            <label class="check"><input name="Acknowledge" type="checkbox" value="true" /> I understand some agency fees may be non-refundable.</label>
+                        </fieldset>
+                        <div class="actions end">
+                            <a class="button secondary" href="@Model.ReturnUrl">Keep Request</a>
+                            <button type="submit" class="danger" disabled="@(!Model.CanChange)">Confirm Cancellation</button>
+                        </div>
+                    </form>
+                }
+                else
+                {
+                    <div class="actions end"><a class="button secondary" href="@Model.ReturnUrl">Back</a></div>
+                }
             </section>
         </div>
         <footer>Wasaeq Express · Team 18 · Fall 2026</footer>

@@ -1,5 +1,7 @@
 @page
 @model Wasaeq_Express_GUI.Pages.Client.MyDocumentsModel
+@using System.Data
+@using Wasaeq_Express_GUI.Data
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     Layout = null;
@@ -426,7 +428,7 @@
         <a class="logout" asp-page="/Guest/Login">Exit demo / Log out</a>
     </aside>
     <main>
-        <div class="demo">Phase 1 GUI · Database not connected</div>
+        <div class="demo">Phase 2 · Connected to database · Test client #@Wasaeq_Express_GUI.Data.TestUser.ClientId</div>
         <header class="heading">
             <h1>@ViewData["Title"]</h1>
             <p>Browse your completed documents and their validity status.</p>
@@ -435,22 +437,118 @@
         {
             <div id="notice" class="error" role="status">@Model.Notice</div>
         }
+        @if (TempData["Message"] is string message)
+        {
+            <div id="notice" role="status">@message</div>
+        }
         <form method="get" class="filters">
             <label>Search documents
-                <input asp-for="Search" type="text" />
-            </label><label>Validity
-                <select asp-for="Validity">
+                <input asp-for="Search" type="text" placeholder="Document or agency name" />
+            </label><label>Document type
+                <select name="DocTypeId">
                     <option value="">All</option>
-                    <option value="Valid">Valid</option>
-                    <option value="Expiring">Expiring</option>
-                    <option value="Expired">Expired</option>
+                    @foreach (DataRow t in Model.DocumentTypes.Rows)
+                    {
+                        var id = Convert.ToInt32(t["doc_type_id"]);
+                        <option value="@id" selected="@(id == Model.DocTypeId)">@t["name"]</option>
+                    }
                 </select>
-            </label><button type="submit">Filter</button>
+            </label><a class="button secondary" asp-page="/Client/MyDocuments">Clear</a><button type="submit">Filter</button>
         </form><section class="panel ">
             <h2>Document history</h2>
-            <div class="empty-box">No completed documents available.</div><p class="muted">Download and re-request controls will appear when documents are loaded.</p><div class="actions end">
-                <a class="button" asp-page="/Client/RequestDocument">Request a Document</a>
+            @if (Model.Documents.Count == 0)
+            {
+                <div class="empty-box">No delivered documents@(string.IsNullOrEmpty(Model.Search) && Model.DocTypeId == null ? " yet" : " match your filter").</div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Request ID</th>
+                                <th scope="col">Document</th>
+                                <th scope="col">Government agency</th>
+                                <th scope="col">Requested</th>
+                                <th scope="col">Delivered</th>
+                                <th scope="col">Courier</th>
+                                <th scope="col">Paid</th>
+                                <th scope="col">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var d in Model.Documents)
+                            {
+                                <tr>
+                                    <td>@d.Code</td>
+                                    <td>@d.DocumentName<br /><span class="muted" style="font-size:12px">@d.FileCount attachment(s)</span></td>
+                                    <td>@d.AgencyName</td>
+                                    <td>@d.RequestedAt.ToString("dd MMM yyyy")</td>
+                                    <td>@(d.DeliveredAt?.ToString("dd MMM yyyy, HH:mm") ?? "—")</td>
+                                    <td>@d.CourierName</td>
+                                    <td>@d.Amount.ToString("0.00") EGP</td>
+                                    <td>
+                                        <div class="table-actions">
+                                            <a class="button secondary" style="padding:5px 8px" asp-page="/Client/Tracking" asp-route-no="@d.RequestNo" asp-route-returnUrl="@ReturnTo.Here(HttpContext.Request)">View</a>
+                                            @if (d.AgencyId != null)
+                                            {
+                                                <form method="post" asp-page-handler="RequestAgain" style="display:inline">
+                                                    <input type="hidden" name="agencyId" value="@d.AgencyId" />
+                                                    <input type="hidden" name="docTypeId" value="@d.DocTypeId" />
+                                                    <button type="submit">Request again</button>
+                                                </form>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            <div class="actions end">
+                <a class="button" asp-page="/Client/RequestDocument" asp-route-returnUrl="@ReturnTo.Here(HttpContext.Request)">Request a Document</a>
             </div>
+        </section>
+        <section class="panel ">
+            <h2>My uploaded attachments</h2>
+            <p class="muted">Every file you uploaded, the requirement it answers, and whether the courier verified it.</p>
+            @if (Model.Attachments.Count == 0)
+            {
+                <div class="empty-box">You have not uploaded any attachments yet.</div>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th scope="col">Request ID</th>
+                                <th scope="col">Document</th>
+                                <th scope="col">Requirement</th>
+                                <th scope="col">Type</th>
+                                <th scope="col">Uploaded</th>
+                                <th scope="col">Verification</th>
+                                <th scope="col">File</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var f in Model.Attachments)
+                            {
+                                <tr>
+                                    <td>@f.Code</td>
+                                    <td>@f.DocumentName</td>
+                                    <td>@f.Requirement</td>
+                                    <td>@f.FileType</td>
+                                    <td>@(f.UploadedAt?.ToString("dd MMM yyyy, HH:mm") ?? "—")</td>
+                                    <td><span class="@Wasaeq_Express_GUI.Pages.Client.MyDocumentsModel.PillClass(f.Status)">@f.Status</span></td>
+                                    <td><a asp-page-handler="File" asp-route-requestNo="@f.RequestNo" asp-route-attachmentNo="@f.AttachmentNo">Download</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
         </section>
         <footer>Wasaeq Express · Team 18 · Fall 2026</footer>
     </main>
