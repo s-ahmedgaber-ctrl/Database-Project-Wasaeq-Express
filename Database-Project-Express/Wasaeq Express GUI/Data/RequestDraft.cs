@@ -14,6 +14,9 @@ namespace Wasaeq_Express_GUI.Data
         // Draft ID: names the temporary folder that holds the files uploaded in step 3
         public string DraftId { get; set; } = Guid.NewGuid().ToString("N");
 
+        // Page that opened the wizard; Close / Cancel / after saving go back there
+        public string? ReturnUrl { get; set; }
+
         // Step 1 - Document
         public int? AgencyId { get; set; }
         public int? DocTypeId { get; set; }

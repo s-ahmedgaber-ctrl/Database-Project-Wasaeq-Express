@@ -1,5 +1,7 @@
 @page
 @model Wasaeq_Express_GUI.Pages.Client.MyRequestsModel
+@using System.Data
+@using Wasaeq_Express_GUI.Data
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     Layout = null;
@@ -426,7 +428,7 @@
         <a class="logout" asp-page="/Guest/Login">Exit demo / Log out</a>
     </aside>
     <main>
-        <div class="demo">Phase 1 GUI · Database not connected</div>
+        <div class="demo">Phase 2 · Connected to database · Test client #@TestUser.ClientId</div>
         <header class="heading">
             <h1>@ViewData["Title"]</h1>
             <p>Search, view and manage your document requests.</p>
@@ -435,22 +437,29 @@
         {
             <div id="notice" class="error" role="status">@Model.Notice</div>
         }
+        @if (TempData["Message"] is string message)
+        {
+            <div id="notice" role="status">@message</div>
+        }
         <form method="get" class="filters">
-            <label>Search by Request ID
-                <input asp-for="Search" type="text" />
+            <label>Search (request ID or document)
+                <input asp-for="Search" type="text" placeholder="e.g. R018-03 or Birth" />
             </label><label>Status
-                <select asp-for="Status">
+                <select name="Status">
                     <option value="">All statuses</option>
-                    <option value="Submitted">Submitted</option>
-                    <option value="Verified">Verified</option>
-                    <option value="Agency processing">Agency processing</option>
-                    <option value="Courier">Courier</option>
-                    <option value="Delivered">Delivered</option>
-                    <option value="Cancelled">Cancelled</option>
+                    @foreach (var st in ClientRequests.AllStatuses)
+                    {
+                        <option value="@st" selected="@(st == Model.Status)">@st</option>
+                    }
                 </select>
             </label><label>Government agency
-                <select asp-for="Agency">
+                <select name="AgencyId">
                     <option value="">All agencies</option>
+                    @foreach (DataRow a in Model.Agencies.Rows)
+                    {
+                        var id = Convert.ToInt32(a["agency_id"]);
+                        <option value="@id" selected="@(id == Model.AgencyId)">@a["agency_name"]</option>
+                    }
                 </select>
             </label><button type="submit">Filter</button>
         </form><section class="panel ">
@@ -463,26 +472,65 @@
                             <th scope="col">Document type</th>
                             <th scope="col">Government agency</th>
                             <th scope="col">Submitted</th>
+                            <th scope="col">Total</th>
                             <th scope="col">Status</th>
                             <th scope="col">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr><td colspan="6" class="empty">No records available.</td></tr>
+                        @if (Model.Requests.Count == 0)
+                        {
+                            <tr><td colspan="7" class="empty">No requests match your filter.</td></tr>
+                        }
+                        @foreach (var r in Model.Requests)
+                        {
+                            <tr>
+                                <td>@r.Code</td>
+                                <td>@r.DocumentName</td>
+                                <td>@r.AgencyName</td>
+                                <td>@r.CreatedAt.ToString("dd MMM yyyy")</td>
+                                <td>@r.Total.ToString("0.00") EGP</td>
+                                <td><span class="@ClientRequests.PillClass(r.Status)">@r.Status</span></td>
+                                <td>
+                                    <div class="table-actions">
+                                        <a class="button secondary" style="padding:5px 8px" asp-page="/Client/Tracking" asp-route-no="@r.RequestNo" asp-route-returnUrl="@ReturnTo.Here(HttpContext.Request)">View</a>
+                                        @if (r.CanChange)
+                                        {
+                                            <a class="button secondary" style="padding:5px 8px" asp-page="/Client/ManageRequest" asp-route-no="@r.RequestNo" asp-route-returnUrl="@ReturnTo.Here(HttpContext.Request)">Edit</a>
+                                            <a class="button danger" style="padding:5px 8px" asp-page="/Client/CancelRequest" asp-route-no="@r.RequestNo" asp-route-returnUrl="@ReturnTo.Here(HttpContext.Request)">Cancel</a>
+                                        }
+                                        else
+                                        {
+                                            <button type="button" disabled title="Locked after courier dispatch">Edit</button>
+                                            <button type="button" disabled title="Locked after courier dispatch">Cancel</button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
                     </tbody>
                 </table>
-            </div><p class="muted">Edit and cancel are available only until courier dispatch.</p><div class="actions end">
-                <button type="button" disabled>Previous</button>
-                <span class="muted">0 records</span>
-                <button type="button" disabled>Next</button>
-                <a class="button" asp-page="/Client/RequestDocument">Request New Document</a>
+            </div><p class="muted">Edit and cancel are available only until courier dispatch (status Submitted, no courier assigned).</p><div class="actions end">
+                @if (Model.PageNo > 1)
+                {
+                    <a class="button secondary" asp-page="/Client/MyRequests" asp-all-route-data="Model.RouteFor(Model.PageNo - 1)">Previous</a>
+                }
+                else
+                {
+                    <button type="button" disabled>Previous</button>
+                }
+                <span class="muted">Page @Model.PageNo of @Model.PageCount · @Model.TotalCount record(s)</span>
+                @if (Model.PageNo < Model.PageCount)
+                {
+                    <a class="button secondary" asp-page="/Client/MyRequests" asp-all-route-data="Model.RouteFor(Model.PageNo + 1)">Next</a>
+                }
+                else
+                {
+                    <button type="button" disabled>Next</button>
+                }
+                <a class="button" asp-page="/Client/RequestDocument" asp-route-returnUrl="@ReturnTo.Here(HttpContext.Request)">Request New Document</a>
             </div>
         </section>
-        <details class="preview-links"><summary>Phase 1 screen previews (no record or login required)</summary>
-            <a asp-page="/Client/ManageRequest">Manage request</a>
-            <a asp-page="/Client/CancelRequest">Cancel confirmation</a>
-            <a asp-page="/Client/Tracking">Request tracking</a>
-        </details>
         <footer>Wasaeq Express · Team 18 · Fall 2026</footer>
     </main>
 </body>

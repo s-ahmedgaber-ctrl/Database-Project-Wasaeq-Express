@@ -1,5 +1,7 @@
 @page
 @model Wasaeq_Express_GUI.Pages.Client.ManageRequestModel
+@using System.Data
+@using Wasaeq_Express_GUI.Data
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     Layout = null;
@@ -406,6 +408,7 @@
         .full { width:100%; }
         @@media(max-width:900px) { .three,.split { grid-template-columns:1fr; } }
         @@media(max-width:700px) { .guest-header { padding:16px; } .overlay { padding:10px; } .dialog { max-height:calc(100vh - 20px); } }
+        .backdrop { position:fixed; inset:0; width:100%; height:100%; border:0; z-index:5; background:#f4f6f8; }
     </style>
 </head>
 <body>
@@ -426,68 +429,104 @@
         <a class="logout" asp-page="/Guest/Login">Exit demo / Log out</a>
     </aside>
     <main>
-        <div class="demo">Phase 1 GUI · Database not connected</div>
-        <div inert>
-            <header class="heading">
-                <h1>My Requests</h1>
-                <p>Phase 1 interface preview.</p>
-            </header>
-            <section class="panel ">
-                <h2>My Requests</h2>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th scope="col">Request ID</th>
-                                <th scope="col">Document type</th>
-                                <th scope="col">Government agency</th>
-                                <th scope="col">Submitted</th>
-                                <th scope="col">Status</th>
-                                <th scope="col">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr><td colspan="6" class="empty">No records available.</td></tr>
-                        </tbody>
-                    </table>
-                </div><p class="muted">Edit and cancel are available only until courier dispatch.</p><div class="actions end">
-                    <button type="button" disabled>Previous</button>
-                    <span class="muted">0 records</span>
-                    <button type="button" disabled>Next</button>
-                    <a class="button" asp-page="/Client/RequestDocument">Request New Document</a>
-                </div>
-            </section>
-        </div>
+        <div class="demo">Phase 2 · Connected to database · Test client #@TestUser.ClientId</div>
+        <iframe class="backdrop" src="@Model.ReturnUrl" inert tabindex="-1" aria-hidden="true" title="Previous page"></iframe>
         <div class="overlay" role="dialog" aria-modal="true" aria-label="Manage Request">
             <section class="panel dialog">
-                <div class="row-between"><h2>@ViewData["Title"]</h2><a class="close" asp-page="/Client/MyRequests" aria-label="Close">×</a></div>
+                <div class="row-between"><h2>@ViewData["Title"]</h2><a class="close" href="@Model.ReturnUrl" aria-label="Close">×</a></div>
                 <p class="muted">Edit request details before courier dispatch.</p>
                 @if (!string.IsNullOrEmpty(Model.Notice))
                 {
                     <div id="notice" class="error" role="status">@Model.Notice</div>
                 }
-                <div class="empty-box">No request selected. Changes are unavailable until a request is loaded.</div><form method="post">
-                    <label>Delivery address
-                        <input id="Address" type="text" autocomplete="off" />
-                    </label><div class="fields">
-                        <label>Delivery service level
-                            <select id="Speed">
-                                <option value="">No speed tiers loaded</option>
-                            </select>
-                        </label>
-                        <label>Contact phone
-                            <input id="Phone" type="tel" autocomplete="off" />
-                        </label>
-                    </div><label>Replace attachment
-                        <input id="Attachment" type="file" disabled autocomplete="off" />
-                    </label><dl class="summary">
-                        <div><dt>Price difference after changes</dt><dd>—</dd></div>
-                    </dl><div class="actions end">
-                        <a class="button secondary" asp-page="/Client/CancelRequest">Cancel Request</a>
-                        <a class="button secondary" asp-page="/Client/MyRequests">Discard</a>
-                        <button type="submit">Save Changes</button>
+                @if (Model.Found)
+                {
+                    <div class="row-between" style="border:0">
+                        <h2 style="margin:0">@Model.Code · @Model.DocumentName</h2>
+                        <span class="@ClientRequests.PillClass(Model.Status)">@Model.Status</span>
                     </div>
-                </form>
+                    <form method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="No" value="@Model.No" />
+                        <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
+                        <fieldset disabled="@(!Model.CanChange)" style="border:0;padding:0;margin:0">
+                            <label>Delivery street address
+                                <input name="Street" type="text" value="@Model.Street" maxlength="100" required autocomplete="off" />
+                            </label>
+                            <div class="fields">
+                                <label>District
+                                    <select name="DistrictCity" required>
+                                        @foreach (DataRow d in Model.Districts.Rows)
+                                        {
+                                            var v = d["district"] + "|" + d["city"];
+                                            <option value="@v" selected="@(v == Model.DistrictCity)">@d["district"], @d["city"]</option>
+                                        }
+                                    </select>
+                                </label>
+                                <label>Delivery service level
+                                    <select name="TierId" id="TierId">
+                                        @foreach (DataRow t in Model.Tiers.Rows)
+                                        {
+                                            var id = Convert.ToInt32(t["tier_id"]);
+                                            var fee = Convert.ToDecimal(t["extra_fee"]);
+                                            <option value="@id" data-fee="@fee.ToString(System.Globalization.CultureInfo.InvariantCulture)" selected="@(id == Model.TierId)">@t["tier_name"] — within @t["max_hours"] hours — +@fee.ToString("0.00") EGP</option>
+                                        }
+                                    </select>
+                                </label>
+                            </div>
+                            <h3>Attachments</h3>
+                            @if (Model.Files.Rows.Count == 0)
+                            {
+                                <p class="muted">This request has no attachments.</p>
+                            }
+                            @foreach (DataRow f in Model.Files.Rows)
+                            {
+                                var st = f["verification_status"].ToString() ?? "";
+                                <div class="option">
+                                    <div class="row-between" style="border:0;margin:0">
+                                        <strong>@f["requirement"] <span class="muted">(@f["file_type"])</span></strong>
+                                        <span class="@(st == "Verified" ? "pill good" : st == "Rejected" ? "pill bad" : "pill warn")">@st</span>
+                                    </div>
+                                    <label style="margin:8px 0 0">Replace with (PDF, JPG or PNG, max 5 MB)
+                                        <input type="file" name="@("file_" + f["attachment_no"])" accept=".pdf,.jpg,.jpeg,.png" />
+                                    </label>
+                                </div>
+                            }
+                            <dl class="summary">
+                                <div><dt>Current total</dt><dd>@Model.CurrentTotal.ToString("0.00") EGP</dd></div>
+                                <div><dt>New total</dt><dd id="newTotal">—</dd></div>
+                                <div><dt>Price difference after changes</dt><dd id="diff">—</dd></div>
+                            </dl>
+                        </fieldset>
+                        <div class="actions end">
+                            @if (Model.CanChange)
+                            {
+                                <a class="button danger" asp-page="/Client/CancelRequest" asp-route-no="@Model.No" asp-route-returnUrl="@Model.ReturnUrl">Cancel Request</a>
+                            }
+                            <a class="button secondary" href="@Model.ReturnUrl">Discard</a>
+                            <button type="submit" disabled="@(!Model.CanChange)">Save Changes</button>
+                        </div>
+                    </form>
+                    <script>
+                        // Display only: shows the price difference as the tier changes (the server recalculates on save)
+                        (function () {
+                            var baseFee = @Model.BaseFee.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                            var current = @Model.CurrentTotal.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                            var sel = document.getElementById('TierId');
+                            function update() {
+                                var fee = parseFloat(sel.options[sel.selectedIndex].dataset.fee || '0');
+                                var total = baseFee + fee, diff = total - current;
+                                document.getElementById('newTotal').textContent = total.toFixed(2) + ' EGP';
+                                document.getElementById('diff').textContent =
+                                    diff === 0 ? 'No change' : (diff > 0 ? '+' : '') + diff.toFixed(2) + ' EGP' + (diff > 0 ? ' to pay' : ' to refund');
+                            }
+                            if (sel) { sel.addEventListener('change', update); update(); }
+                        })();
+                    </script>
+                }
+                else
+                {
+                    <div class="actions end"><a class="button secondary" href="@Model.ReturnUrl">Back</a></div>
+                }
             </section>
         </div>
         <footer>Wasaeq Express · Team 18 · Fall 2026</footer>

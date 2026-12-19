@@ -17,6 +17,9 @@ namespace Wasaeq_Express_GUI.Pages.Client
         public CheckoutModel(IWebHostEnvironment env) => _env = env;
 
         public string? Notice { get; private set; }
+
+        // Page that opened the wizard (kept in the draft)
+        public string ReturnUrl => ReturnTo.Get(RequestDraft.Load(HttpContext.Session).ReturnUrl, "/Client/Index");
         public DataTable Tiers { get; private set; } = new();
 
         [BindProperty(SupportsGet = true)] public int? TierId { get; set; }
@@ -93,10 +96,11 @@ namespace Wasaeq_Express_GUI.Pages.Client
                     requestNo = RequestCreator.Create(draft, TestUser.ClientId, root, con, tx);
                 });
 
+                string returnTo = ReturnTo.Get(draft.ReturnUrl, "/Client/Index");
                 RequestCreator.DeleteDraftFiles(draft, root);
                 RequestDraft.Clear(HttpContext.Session);
-                TempData["Created"] = $"Request R{TestUser.ClientId:000}-{requestNo:00} was created (test save, no payment).";
-                return RedirectToPage("/Client/Index");
+                TempData["Message"] = $"Request R{TestUser.ClientId:000}-{requestNo:00} was created (test save, no payment).";
+                return LocalRedirect(returnTo);
             }
             catch (Exception ex)
             {

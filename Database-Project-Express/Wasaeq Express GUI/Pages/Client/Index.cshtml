@@ -1,5 +1,6 @@
 @page
 @model Wasaeq_Express_GUI.Pages.Client.IndexModel
+@using Wasaeq_Express_GUI.Data
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     Layout = null;
@@ -435,15 +436,15 @@
         {
             <div id="notice" class="error" role="status">@Model.Notice</div>
         }
-        @if (TempData["Created"] is string created)
+        @if (TempData["Message"] is string created)
         {
             <div id="notice" role="status">@created</div>
         }
         <section class="panel ">
             <h2>Welcome@(string.IsNullOrEmpty(Model.ClientName) ? "" : ", " + Model.ClientName)</h2>
             <p class="muted">Manage and track your official document requests.</p><div class="actions end">
-                <a class="button" asp-page="/Client/RequestDocument">Request New Document</a>
-                <a class="button secondary" asp-page="/Client/Tracking">Track a Request</a>
+                <a class="button" asp-page="/Client/RequestDocument" asp-route-returnUrl="@ReturnTo.Here(HttpContext.Request)">Request New Document</a>
+                <a class="button secondary" asp-page="/Client/Tracking" asp-route-returnUrl="@ReturnTo.Here(HttpContext.Request)">Track a Request</a>
             </div>
         </section><div class="metrics four">
             <a class="metric" asp-page="/Client/MyRequests" asp-route-Status="Submitted"><span>Pending requests</span><strong>@Model.PendingCount</strong></a>
@@ -479,7 +480,7 @@
                     }
                 </div>
                 <div class="actions end">
-                    <a class="button secondary" asp-page="/Client/Tracking" asp-route-no="@Model.ActiveRequest.RequestNo">Open tracking</a>
+                    <a class="button secondary" asp-page="/Client/Tracking" asp-route-no="@Model.ActiveRequest.RequestNo" asp-route-returnUrl="@ReturnTo.Here(HttpContext.Request)">Open tracking</a>
                 </div>
             }
         </section><section class="panel ">
@@ -509,7 +510,7 @@
                                 <td>@r.AgencyName</td>
                                 <td>@r.CreatedAt.ToString("dd MMM yyyy")</td>
                                 <td><span class="@Wasaeq_Express_GUI.Pages.Client.IndexModel.PillClass(r.Status)">@r.Status</span></td>
-                                <td><a class="button secondary" style="padding:5px 8px" asp-page="/Client/Tracking" asp-route-no="@r.RequestNo">Track</a></td>
+                                <td><a class="button secondary" style="padding:5px 8px" asp-page="/Client/Tracking" asp-route-no="@r.RequestNo" asp-route-returnUrl="@ReturnTo.Here(HttpContext.Request)">Track</a></td>
                             </tr>
                         }
                     </tbody>

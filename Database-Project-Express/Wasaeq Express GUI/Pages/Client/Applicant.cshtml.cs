@@ -10,6 +10,9 @@ namespace Wasaeq_Express_GUI.Pages.Client
     {
         public string? Notice { get; private set; }
 
+        // Page that opened the wizard (kept in the draft)
+        public string ReturnUrl => ReturnTo.Get(RequestDraft.Load(HttpContext.Session).ReturnUrl, "/Client/Index");
+
         // Shown read-only: they belong to the signed-in client's account, not to the request
         public string HolderName { get; private set; } = "";
         public string NationalId { get; private set; } = "";

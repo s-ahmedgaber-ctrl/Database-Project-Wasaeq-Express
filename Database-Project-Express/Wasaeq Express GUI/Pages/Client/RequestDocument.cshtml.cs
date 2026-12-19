@@ -18,6 +18,10 @@ namespace Wasaeq_Express_GUI.Pages.Client
         [BindProperty(SupportsGet = true)] public int? AgencyId { get; set; }
         [BindProperty] public int? DocTypeId { get; set; }
 
+        // Page that opened the wizard (?returnUrl=...); kept in the draft for all 4 steps
+        [BindProperty(SupportsGet = true, Name = "returnUrl")] public string? From { get; set; }
+        public string ReturnUrl => ReturnTo.Get(RequestDraft.Load(HttpContext.Session).ReturnUrl, "/Client/Index");
+
         public void OnGet(bool restart = false)
         {
             var draft = RequestDraft.Load(HttpContext.Session);
@@ -25,7 +29,13 @@ namespace Wasaeq_Express_GUI.Pages.Client
             {
                 RequestCreator.DeleteDraftFiles(draft, RequestCreator.StorageRoot(_env));
                 RequestDraft.Clear(HttpContext.Session);
-                draft = new RequestDraft();
+                draft = new RequestDraft { ReturnUrl = draft.ReturnUrl };
+                draft.Save(HttpContext.Session);
+            }
+            if (!string.IsNullOrEmpty(From))
+            {
+                draft.ReturnUrl = ReturnTo.Get(From, "/Client/Index", "/Client/RequestDocument");
+                draft.Save(HttpContext.Session);
             }
 
             AgencyId ??= draft.AgencyId;

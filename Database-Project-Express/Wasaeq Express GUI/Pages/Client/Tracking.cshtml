@@ -1,5 +1,7 @@
 @page
 @model Wasaeq_Express_GUI.Pages.Client.TrackingModel
+@using System.Data
+@using Wasaeq_Express_GUI.Data
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     Layout = null;
@@ -406,6 +408,7 @@
         .full { width:100%; }
         @@media(max-width:900px) { .three,.split { grid-template-columns:1fr; } }
         @@media(max-width:700px) { .guest-header { padding:16px; } .overlay { padding:10px; } .dialog { max-height:calc(100vh - 20px); } }
+        .backdrop { position:fixed; inset:0; width:100%; height:100%; border:0; z-index:5; background:#f4f6f8; }
     </style>
 </head>
 <body>
@@ -426,66 +429,153 @@
         <a class="logout" asp-page="/Guest/Login">Exit demo / Log out</a>
     </aside>
     <main>
-        <div class="demo">Phase 1 GUI · Database not connected</div>
-        <div inert>
-            <header class="heading">
-                <h1>Dashboard</h1>
-                <p>Phase 1 interface preview.</p>
-            </header>
-            <section class="panel ">
-                <h2>Welcome to Wasaeq Express</h2>
-                <p class="muted">Manage and track your official document requests.</p><div class="actions end">
-                    <a class="button" asp-page="/Client/RequestDocument">Request New Document</a>
-                    <a class="button secondary" asp-page="/Client/Tracking">Track a Request</a>
-                </div>
-            </section><div class="metrics four">
-                <div class="metric"><span>Pending requests</span><strong>0</strong></div>
-                <div class="metric"><span>Processing requests</span><strong>0</strong></div>
-                <div class="metric"><span>Completed requests</span><strong>0</strong></div>
-                <div class="metric"><span>Next delivery</span><strong>—</strong></div>
-            </div><section class="panel ">
-                <h2>Request progress</h2>
-                <div class="timeline"><span>Submitted</span><span>Verified</span><span>Agency processing</span><span>Courier delivery</span></div><div class="empty-box">No active request to track.</div>
-            </section><section class="panel ">
-                <h2>Recent Requests</h2>
-                <div class="table-wrap">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th scope="col">Request ID</th>
-                                <th scope="col">Document type</th>
-                                <th scope="col">Government agency</th>
-                                <th scope="col">Submission date</th>
-                                <th scope="col">Status</th>
-                                <th scope="col">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr><td colspan="6" class="empty">No records available.</td></tr>
-                        </tbody>
-                    </table>
-                </div><div class="actions end">
-                    <a class="button secondary" asp-page="/Client/MyRequests">View all requests</a>
-                </div>
-            </section>
-        </div>
+        <div class="demo">Phase 2 · Connected to database · Test client #@TestUser.ClientId</div>
+        <iframe class="backdrop" src="@Model.ReturnUrl" inert tabindex="-1" aria-hidden="true" title="Previous page"></iframe>
         <div class="overlay" role="dialog" aria-modal="true" aria-label="Live Request Tracking">
             <section class="panel dialog">
-                <div class="row-between"><h2>@ViewData["Title"]</h2><a class="close" asp-page="/Client/Index" aria-label="Close">×</a></div>
+                <div class="row-between"><h2>@ViewData["Title"]</h2><a class="close" href="@Model.ReturnUrl" aria-label="Close">×</a></div>
                 <p class="muted">Locate a request and view its status history.</p>
                 @if (!string.IsNullOrEmpty(Model.Notice))
                 {
                     <div id="notice" class="error" role="status">@Model.Notice</div>
                 }
-                <form method="get">
-                    <label>Request ID
-                        <input asp-for="Search" type="text" placeholder="Enter request ID" />
-                    </label><button type="submit">Locate</button>
-                </form><div class="empty-box">No request location loaded.</div><div class="timeline"><span>Civil registry</span><span>Courier delivery</span></div><section class="panel ">
-                    <h2>Status history log</h2>
-                    <div class="empty-box">No status history recorded.</div>
-                </section><div class="actions end">
-                    <a class="button secondary" asp-page="/Client/Index">Close</a>
+                @if (TempData["Message"] is string message)
+                {
+                    <div id="notice" role="status">@message</div>
+                }
+                <form method="get" class="row-between" style="align-items:end;border:0">
+                    <label style="flex:1;margin:0">Request ID
+                        <input asp-for="Search" type="text" placeholder="e.g. R018-03" />
+                    </label><input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" /><button type="submit">Locate</button>
+                </form>
+                @if (!Model.Found)
+                {
+                    if (Model.Active.Rows.Count > 0)
+                    {
+                        <p class="muted" style="margin-top:16px">Your active requests:</p>
+                        <div class="actions">
+                            @foreach (DataRow a in Model.Active.Rows)
+                            {
+                                var no = Convert.ToInt32(a["request_no"]);
+                                <a class="button secondary" asp-page="/Client/Tracking" asp-route-no="@no" asp-route-returnUrl="@Model.ReturnUrl">@ClientRequests.Code(TestUser.ClientId, no) · @a["doc_name"]</a>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="empty-box" style="margin-top:16px">You have no active requests.</div>
+                    }
+                }
+                else
+                {
+                    <div class="row-between" style="margin-top:18px;border:0">
+                        <h2 style="margin:0">@Model.Code · @Model.DocumentName</h2>
+                        <span class="@ClientRequests.PillClass(Model.Status)">@Model.Status</span>
+                    </div>
+                    if (Model.Status == "Cancelled")
+                    {
+                        <div id="notice" class="error" role="status">This request was cancelled. See the history below.</div>
+                    }
+                    else
+                    {
+                        var current = Array.IndexOf(ClientRequests.Stages, Model.Status);
+                        <div class="timeline">
+                            @for (int i = 0; i < ClientRequests.Stages.Length; i++)
+                            {
+                                var stage = ClientRequests.Stages[i];
+                                if (i < current)
+                                {
+                                    <span style="border-color:#526f80;color:#34444f">&#10003; @stage</span>
+                                }
+                                else if (i == current)
+                                {
+                                    <span style="border-color:#243a47;color:#243a47;font-weight:700">@stage</span>
+                                }
+                                else
+                                {
+                                    <span>@stage</span>
+                                }
+                            }
+                        </div>
+                    }
+                    <dl class="summary">
+                        <div><dt>Government agency</dt><dd>@Model.AgencyName</dd></div>
+                        <div><dt>Delivery address</dt><dd>@Model.Address</dd></div>
+                        <div><dt>Service level</dt><dd>@Model.TierName</dd></div>
+                        <div><dt>Submitted</dt><dd>@Model.CreatedAt.ToString("dd MMM yyyy, HH:mm")</dd></div>
+                        @if (Model.Status != "Delivered" && Model.Status != "Cancelled")
+                        {
+                            <div><dt>Expected by</dt><dd>@Model.ExpectedAt.ToString("dd MMM yyyy, HH:mm")</dd></div>
+                        }
+                        <div><dt>Courier</dt><dd>@Model.CourierName</dd></div>
+                        <div><dt>Total paid</dt><dd>@Model.Total.ToString("0.00") EGP</dd></div>
+                    </dl>
+                    <section class="panel ">
+                        <h2>Status history log</h2>
+                        @if (Model.History.Rows.Count == 0)
+                        {
+                            <div class="empty-box">No status history recorded.</div>
+                        }
+                        else
+                        {
+                            <div class="table-wrap">
+                                <table>
+                                    <thead><tr><th scope="col">#</th><th scope="col">Status</th><th scope="col">Date &amp; time</th><th scope="col">By</th><th scope="col">Notes</th></tr></thead>
+                                    <tbody>
+                                        @foreach (DataRow h in Model.History.Rows)
+                                        {
+                                            <tr>
+                                                <td>@h["log_no"]</td>
+                                                <td><span class="@ClientRequests.PillClass(h["status_value"].ToString() ?? "")">@h["status_value"]</span></td>
+                                                <td>@Convert.ToDateTime(h["logged_at"]).ToString("dd MMM yyyy, HH:mm")</td>
+                                                <td>@h["full_name"] <span class="muted">(@h["role"])</span></td>
+                                                <td>@h["notes"]</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        }
+                    </section>
+                    <section class="panel ">
+                        <h2>Attachments</h2>
+                        @if (Model.Files.Rows.Count == 0)
+                        {
+                            <div class="empty-box">No attachments.</div>
+                        }
+                        else
+                        {
+                            <table>
+                                <thead><tr><th scope="col">Requirement</th><th scope="col">Type</th><th scope="col">Verification</th></tr></thead>
+                                <tbody>
+                                    @foreach (DataRow f in Model.Files.Rows)
+                                    {
+                                        var v = f["verification_status"].ToString() ?? "";
+                                        <tr>
+                                            <td>@f["requirement"]</td>
+                                            <td>@f["file_type"]</td>
+                                            <td><span class="@(v == "Verified" ? "pill good" : v == "Rejected" ? "pill bad" : "pill warn")">@v</span></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                    </section>
+                    <div class="actions end">
+                        @if (Model.CanChange)
+                        {
+                            <a class="button danger" asp-page="/Client/CancelRequest" asp-route-no="@Model.No" asp-route-returnUrl="@ReturnTo.Here(HttpContext.Request)">Cancel Request</a>
+                            <a class="button secondary" asp-page="/Client/ManageRequest" asp-route-no="@Model.No" asp-route-returnUrl="@ReturnTo.Here(HttpContext.Request)">Edit Request</a>
+                        }
+                        else if (Model.Status != "Delivered" && Model.Status != "Cancelled")
+                        {
+                            <span class="muted">@ClientRequests.LockedReason(Model.Status)</span>
+                        }
+                        <a class="button secondary" asp-page="/Client/MyRequests">My Requests</a>
+                    </div>
+                }
+                <div class="actions end">
+                    <a class="button secondary" href="@Model.ReturnUrl">Close</a>
                 </div>
             </section>
         </div>

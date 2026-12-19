@@ -1,6 +1,7 @@
 @page
 @model Wasaeq_Express_GUI.Pages.Client.MyDocumentsModel
 @using System.Data
+@using Wasaeq_Express_GUI.Data
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @{
     Layout = null;
@@ -436,6 +437,10 @@
         {
             <div id="notice" class="error" role="status">@Model.Notice</div>
         }
+        @if (TempData["Message"] is string message)
+        {
+            <div id="notice" role="status">@message</div>
+        }
         <form method="get" class="filters">
             <label>Search documents
                 <input asp-for="Search" type="text" placeholder="Document or agency name" />
@@ -484,7 +489,7 @@
                                     <td>@d.Amount.ToString("0.00") EGP</td>
                                     <td>
                                         <div class="table-actions">
-                                            <a class="button secondary" style="padding:5px 8px" asp-page="/Client/Tracking" asp-route-no="@d.RequestNo">View</a>
+                                            <a class="button secondary" style="padding:5px 8px" asp-page="/Client/Tracking" asp-route-no="@d.RequestNo" asp-route-returnUrl="@ReturnTo.Here(HttpContext.Request)">View</a>
                                             @if (d.AgencyId != null)
                                             {
                                                 <form method="post" asp-page-handler="RequestAgain" style="display:inline">
@@ -502,7 +507,7 @@
                 </div>
             }
             <div class="actions end">
-                <a class="button" asp-page="/Client/RequestDocument">Request a Document</a>
+                <a class="button" asp-page="/Client/RequestDocument" asp-route-returnUrl="@ReturnTo.Here(HttpContext.Request)">Request a Document</a>
             </div>
         </section>
         <section class="panel ">

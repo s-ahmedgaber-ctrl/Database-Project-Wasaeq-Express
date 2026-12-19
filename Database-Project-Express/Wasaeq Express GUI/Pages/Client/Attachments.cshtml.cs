@@ -11,13 +11,13 @@ namespace Wasaeq_Express_GUI.Pages.Client
     /// </summary>
     public class AttachmentsModel : PageModel
     {
-        private const long MaxBytes = 5 * 1024 * 1024;   // 5 MB
-        private static readonly string[] Allowed = { ".pdf", ".jpg", ".jpeg", ".png" };
-
         private readonly IWebHostEnvironment _env;
         public AttachmentsModel(IWebHostEnvironment env) => _env = env;
 
         public string? Notice { get; private set; }
+
+        // Page that opened the wizard (kept in the draft)
+        public string ReturnUrl => ReturnTo.Get(RequestDraft.Load(HttpContext.Session).ReturnUrl, "/Client/Index");
         public string? Success { get; private set; }
         public string DocumentName { get; private set; } = "";
         public List<RequirementRow> Requirements { get; private set; } = new();
@@ -75,22 +75,13 @@ namespace Wasaeq_Express_GUI.Pages.Client
                 var file = Request.Form.Files.GetFile($"file_{req.RequirementNo}");
                 if (file == null || file.Length == 0) continue;
 
+                var error = UploadRules.Check(file);
+                if (error != null)
+                {
+                    Notice = error;
+                    continue;
+                }
                 string ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-                if (!Allowed.Contains(ext))
-                {
-                    Notice = $"\"{file.FileName}\": only PDF, JPG or PNG files are accepted.";
-                    continue;
-                }
-                if (file.Length > MaxBytes)
-                {
-                    Notice = $"\"{file.FileName}\" is larger than 5 MB.";
-                    continue;
-                }
-                if (!ContentMatches(file, ext))
-                {
-                    Notice = $"\"{file.FileName}\" is not a real {ext.TrimStart('.').ToUpper()} file.";
-                    continue;
-                }
 
                 Directory.CreateDirectory(dir);
 
@@ -111,28 +102,13 @@ namespace Wasaeq_Express_GUI.Pages.Client
                     RequirementNo = req.RequirementNo,
                     OriginalName = Path.GetFileName(file.FileName),
                     TempPath = path,
-                    FileType = ext == ".jpeg" ? "JPEG" : ext.TrimStart('.').ToUpper()
+                    FileType = UploadRules.FileType(file.FileName)
                 });
                 saved++;
             }
 
             draft.Save(HttpContext.Session);
             return saved;
-        }
-
-        /// <summary>Checks the first bytes, so a renamed .exe cannot pass as a .pdf.</summary>
-        private static bool ContentMatches(IFormFile file, string ext)
-        {
-            var head = new byte[8];
-            using (var s = file.OpenReadStream())
-                s.ReadExactly(head, 0, (int)Math.Min(8, file.Length));
-
-            return ext switch
-            {
-                ".pdf" => head[0] == 0x25 && head[1] == 0x50 && head[2] == 0x44 && head[3] == 0x46,   // %PDF
-                ".png" => head[0] == 0x89 && head[1] == 0x50 && head[2] == 0x4E && head[3] == 0x47,   // .PNG
-                _ => head[0] == 0xFF && head[1] == 0xD8                                               // JPEG
-            };
         }
 
         private void Load(RequestDraft draft)

@@ -68,7 +68,7 @@ namespace Wasaeq_Express_GUI.Pages.Client
             var old = RequestDraft.Load(HttpContext.Session);
             RequestCreator.DeleteDraftFiles(old, RequestCreator.StorageRoot(_env));
 
-            var draft = new RequestDraft { AgencyId = agencyId, DocTypeId = docTypeId };
+            var draft = new RequestDraft { AgencyId = agencyId, DocTypeId = docTypeId, ReturnUrl = "/Client/MyDocuments" };
             draft.Save(HttpContext.Session);
             return RedirectToPage("/Client/RequestDocument", new { AgencyId = agencyId });
         }
